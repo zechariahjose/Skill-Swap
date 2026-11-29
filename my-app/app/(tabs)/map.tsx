@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Avatar from '../components/Avatar';
 import GoogleMapCanvas from '../components/GoogleMapCanvas';
+import SwapSkillPicker from '../components/SwapSkillPicker';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
@@ -30,8 +31,13 @@ export default function MapScreen() {
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
   const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
+  const [swapSelection, setSwapSelection] = useState<{
+    requestedSkill: Skill;
+    offeredSkills: Skill[];
+  } | null>(null);
 
   const styles = getStyles(colors);
+  const panelBottom = insets.bottom + 140;
   const filteredSkills = useMemo(() => {
     const query = search.trim().toLowerCase();
     return skills.filter((skill) => {
@@ -48,15 +54,9 @@ export default function MapScreen() {
     setSelectedSkillId(null);
   };
 
-  const sendSwapRequest = async (requestedSkill: Skill) => {
+  const submitSwapRequest = async (requestedSkill: Skill, offeredSkill: Skill) => {
     if (!userProfile) return;
     try {
-      const mySkills = await getSkillsByUser(userProfile.uid);
-      const offeredSkill = mySkills.find((skill) => skill.type === 'offer');
-      if (!offeredSkill) {
-        Alert.alert('Add a skill first', 'Post at least one offered skill before requesting swaps.');
-        return;
-      }
       await createSwapRequest({
         fromUserId: userProfile.uid,
         fromUserName: userProfile.name,
@@ -73,6 +73,37 @@ export default function MapScreen() {
       Alert.alert('Request sent', 'Your swap request has been sent.');
     } catch (error) {
       Alert.alert('Unable to send request', error instanceof Error ? error.message : 'Request failed');
+    }
+  };
+
+  const sendSwapRequest = async (requestedSkill: Skill) => {
+    if (!userProfile) return;
+    try {
+      const offeredSkills = (await getSkillsByUser(userProfile.uid))
+        .filter((skill) => skill.type === 'offer');
+      const [onlyOffer] = offeredSkills;
+      if (offeredSkills.length === 0) {
+        Alert.alert('Add a skill first', 'Post at least one offered skill before requesting swaps.', [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Add a skill', onPress: () => router.push('/(tabs)/create') },
+        ]);
+        return;
+      }
+      if (offeredSkills.length === 1 && onlyOffer) {
+        await submitSwapRequest(requestedSkill, onlyOffer);
+        return;
+      }
+      setSwapSelection({ requestedSkill, offeredSkills });
+    } catch (error) {
+      Alert.alert('Unable to send request', error instanceof Error ? error.message : 'Request failed');
+    }
+  };
+
+  const selectOfferedSkill = (offeredSkill: Skill) => {
+    const selection = swapSelection;
+    setSwapSelection(null);
+    if (selection) {
+      void submitSwapRequest(selection.requestedSkill, offeredSkill);
     }
   };
 
@@ -121,7 +152,6 @@ export default function MapScreen() {
               <Ionicons name="close-circle" size={18} color={colors.muted} />
             </TouchableOpacity>
           )}
-          {!search && <Ionicons name="options-outline" size={20} color={colors.muted} />}
         </View>
 
         <FlatList
@@ -164,7 +194,7 @@ export default function MapScreen() {
       </View>
 
       {showList ? (
-        <View style={[styles.listPanel, { bottom: insets.bottom + 104 }]}>
+        <View style={[styles.listPanel, { bottom: panelBottom }]}>
           <View style={styles.panelHeading}>
             <Text style={styles.panelTitle}>Skills to explore</Text>
             <TouchableOpacity onPress={() => setShowList(false)} accessibilityLabel="Close skills list">
@@ -197,7 +227,7 @@ export default function MapScreen() {
           </ScrollView>
         </View>
       ) : selectedSkill ? (
-        <View style={[styles.skillPanel, { bottom: insets.bottom + 104 }]}>
+        <View style={[styles.skillPanel, { bottom: panelBottom }]}>
           <View style={styles.profileRow}>
             <Avatar initials={selectedSkill.userInitials} size={52} />
             <View style={styles.profileDetails}>
@@ -230,13 +260,20 @@ export default function MapScreen() {
           </View>
         </View>
       ) : (
-        <View style={[styles.emptyPanel, { bottom: insets.bottom + 104 }]}>
+        <View style={[styles.emptyPanel, { bottom: panelBottom }]}>
           <Text style={styles.emptyTitle}>Explore the map</Text>
           <Text style={styles.emptyText}>
             Skill locations will appear here when members choose to share them.
           </Text>
         </View>
       )}
+      <SwapSkillPicker
+        visible={swapSelection !== null}
+        offeredSkills={swapSelection?.offeredSkills ?? []}
+        requestedSkill={swapSelection?.requestedSkill ?? null}
+        onSelect={selectOfferedSkill}
+        onClose={() => setSwapSelection(null)}
+      />
     </View>
   );
 }

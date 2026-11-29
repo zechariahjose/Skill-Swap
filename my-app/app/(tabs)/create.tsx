@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import {
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../src/context/ThemeContext';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
@@ -25,6 +27,7 @@ export default function CreateSkillScreen() {
   const [category, setCategory] = useState<Category>('Coding');
   const [type, setType] = useState<SkillType>('offer');
   const [submitting, setSubmitting] = useState(false);
+  const [addedSkillTitle, setAddedSkillTitle] = useState('');
 
   const styles = getStyles(colors);
 
@@ -36,11 +39,12 @@ export default function CreateSkillScreen() {
     }
     try {
       setSubmitting(true);
+      const postedTitle = title.trim();
       await addSkill({
         userId: userProfile.uid,
         userName: userProfile.name,
         userInitials: userProfile.initials,
-        title: title.trim(),
+        title: postedTitle,
         category,
         description: description.trim(),
         type,
@@ -48,7 +52,7 @@ export default function CreateSkillScreen() {
       setTitle('');
       setDescription('');
       setType('offer');
-      Alert.alert('Posted', 'Your skill is now visible to the community.');
+      setAddedSkillTitle(postedTitle);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Unable to save skill';
       Alert.alert('Save failed', msg);
@@ -58,12 +62,13 @@ export default function CreateSkillScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
       <View style={styles.hero}>
         <Text style={[styles.eyebrow, { color: colors.accent }]}>Community board</Text>
         <Text style={[styles.heroTitle, { color: colors.ink }]}>Share a skill</Text>
@@ -149,13 +154,40 @@ export default function CreateSkillScreen() {
         </TouchableOpacity>
         <Text style={[styles.submitNote, { color: colors.muted }]}>Visible to everyone in the community</Text>
       </View>
-    </ScrollView>
+      </ScrollView>
+      <Modal
+        visible={addedSkillTitle.length > 0}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAddedSkillTitle('')}
+      >
+        <View style={styles.successBackdrop}>
+          <View style={[styles.successCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.successIcon, { backgroundColor: colors.accentSurface ?? colors.softSurface }]}>
+              <Ionicons name="checkmark" size={24} color={colors.accent} />
+            </View>
+            <Text style={[styles.successTitle, { color: colors.ink }]}>Successfully added skill!</Text>
+            <Text style={[styles.successMessage, { color: colors.muted }]}>
+              “{addedSkillTitle}” is now visible to the community.
+            </Text>
+            <TouchableOpacity
+              onPress={() => setAddedSkillTitle('')}
+              style={[styles.successButton, { backgroundColor: colors.accent }]}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.successButtonText, { color: colors.background }]}>Got it</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
 const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
   StyleSheet.create({
     screen:  { flex: 1, backgroundColor: colors.background },
+    scrollView: { flex: 1 },
     content: { paddingBottom: 100 },
     hero: {
       paddingTop: 56,
@@ -285,5 +317,59 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       fontFamily: 'Nunito_400Regular',
       fontSize: Theme.fontSize.small,
       marginTop: 10,
+    },
+    successBackdrop: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      backgroundColor: 'rgba(24, 22, 20, 0.48)',
+    },
+    successCard: {
+      width: '100%',
+      maxWidth: 360,
+      borderRadius: 24,
+      borderWidth: 1,
+      padding: 24,
+      alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: 0.18,
+      shadowRadius: 24,
+      elevation: 12,
+    },
+    successIcon: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 16,
+    },
+    successTitle: {
+      fontFamily: 'DMSerifDisplay_400Regular',
+      fontSize: 24,
+      lineHeight: 30,
+      textAlign: 'center',
+      marginBottom: 8,
+    },
+    successMessage: {
+      fontFamily: 'Nunito_400Regular',
+      fontSize: 14,
+      lineHeight: 21,
+      textAlign: 'center',
+    },
+    successButton: {
+      minHeight: 44,
+      minWidth: 112,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: Theme.borderRadius.full,
+      paddingHorizontal: 20,
+      marginTop: 24,
+    },
+    successButtonText: {
+      fontFamily: 'Nunito_700Bold',
+      fontSize: 14,
     },
   });
