@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIdTokenAuthRequest } from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
@@ -23,6 +23,7 @@ export default function GoogleSignInButton({
 }) {
   const { colors } = useTheme();
   const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [request, , promptAsync] = useIdTokenAuthRequest({
     webClientId: webClientId || missingClientId,
     iosClientId: iosClientId || missingClientId,
@@ -41,6 +42,7 @@ export default function GoogleSignInButton({
     if (!request || !isConfigured || submitting || disabled) return;
 
     try {
+      setErrorMessage(null);
       setSubmitting(true);
       const result = await promptAsync();
       if (result.type === 'cancel' || result.type === 'dismiss') return;
@@ -49,7 +51,7 @@ export default function GoogleSignInButton({
       }
       if (result.type !== 'success') return;
 
-      const idToken = result.params.id_token;
+      const idToken = result.params.id_token ?? result.authentication?.idToken;
       if (!idToken) {
         throw new Error('Google did not return an ID token. Check your OAuth client configuration.');
       }
@@ -57,9 +59,11 @@ export default function GoogleSignInButton({
       const user = await signInWithGoogle(idToken);
       await onSignedIn(user);
     } catch (error) {
-      Alert.alert(
-        'Google sign-in failed',
-        error instanceof Error ? error.message : 'Please try again.'
+      const message = error instanceof Error ? error.message : 'Google sign-in failed. Please try again.';
+      setErrorMessage(
+        /client is offline/i.test(message)
+          ? 'Firebase Cloud Firestore is unreachable. Check that the database exists and your connection is online, then try again.'
+          : message
       );
     } finally {
       setSubmitting(false);
@@ -94,6 +98,9 @@ export default function GoogleSignInButton({
           {submitting ? 'Connecting to Google…' : 'Continue with Google'}
         </Text>
       </TouchableOpacity>
+      {errorMessage && (
+        <Text style={[styles.errorText, { color: colors.statusRed }]}>{errorMessage}</Text>
+      )}
       {!isConfigured && (
         <Text style={[styles.helpText, { color: colors.muted }]}>
           Add the Google OAuth client ID for this platform to your environment settings.
@@ -121,4 +128,5 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: 'Nunito_700Bold', fontSize: 14 },
   disabled: { opacity: 0.55 },
   helpText: { fontFamily: 'Nunito_400Regular', fontSize: 11, lineHeight: 16, textAlign: 'center' },
+  errorText: { fontFamily: 'Nunito_600SemiBold', fontSize: 12, lineHeight: 18, textAlign: 'center' },
 });

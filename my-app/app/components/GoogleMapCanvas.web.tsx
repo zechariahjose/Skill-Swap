@@ -25,6 +25,7 @@ export default function GoogleMapCanvas() {
         <Map
           defaultCenter={INITIAL_CENTER}
           defaultZoom={2}
+          disableDefaultUI
           gestureHandling="greedy"
           style={styles.map}
           aria-label="Interactive Google map"

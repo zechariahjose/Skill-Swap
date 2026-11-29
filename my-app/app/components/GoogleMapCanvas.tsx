@@ -1,0 +1,36 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../../src/context/ThemeContext';
+
+export default function GoogleMapCanvasFallback() {
+  const { colors } = useTheme();
+
+  return (
+    <View style={[styles.unavailable, { backgroundColor: '#EEECE6' }]}>
+      <Text style={[styles.title, { color: colors.ink }]}>Google Maps is unavailable</Text>
+      <Text style={[styles.description, { color: colors.muted }]}>
+        Start Expo with a web or native development target.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  unavailable: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 36,
+  },
+  title: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 17,
+    textAlign: 'center',
+  },
+  description: {
+    marginTop: 8,
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+});

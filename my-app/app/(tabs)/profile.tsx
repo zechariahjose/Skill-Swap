@@ -240,11 +240,16 @@ export default function ProfileScreen() {
   return (
     <>
       <FlatList
-        style={styles.screen}
-        contentContainerStyle={styles.content}
+        style={[styles.screen, Platform.OS === 'web' && styles.webScreen]}
+        contentContainerStyle={[styles.content, Platform.OS === 'web' && styles.webContent]}
         data={skills}
         keyExtractor={item => item.id}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={Platform.OS !== 'web'}
+        scrollEnabled
+        nestedScrollEnabled
+        bounces
+        alwaysBounceVertical
+        removeClippedSubviews={false}
         extraData={[portfolioItems, portfolioLinks, networkStats, rating, totalSwaps]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.accent} />
@@ -616,8 +621,17 @@ export default function ProfileScreen() {
 const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
+    webScreen: {
+      height: '100%',
+      width: '100%',
+      overflow: 'scroll',
+    },
     emptyScreen: { justifyContent: 'center', alignItems: 'center' },
-    content: { paddingBottom: 120 },
+    content: { paddingBottom: 180 },
+    webContent: {
+      flexGrow: 1,
+      minHeight: '100%',
+    },
 
     topBar: {
       flexDirection: 'row',
@@ -950,7 +964,7 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
     footer: {
       paddingHorizontal: Theme.spacing.lg,
       paddingTop: 16,
-      paddingBottom: 12,
+      paddingBottom: 32,
     },
     addBtn: {
       flexDirection: 'row',

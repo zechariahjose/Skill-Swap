@@ -201,7 +201,7 @@ export default function SwapRequestCard({
               activeOpacity={0.85}
               style={[styles.acceptBtn, { backgroundColor: colors.ink }]}
             >
-              <Text style={[styles.acceptBtnText, { color: colors.white }]}>Accept →</Text>
+              <Text style={[styles.acceptBtnText, { color: colors.background }]}>Accept →</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -212,7 +212,7 @@ export default function SwapRequestCard({
             activeOpacity={0.85}
             style={[styles.completeBtn, { backgroundColor: colors.ink }]}
           >
-            <Text style={[styles.completeBtnText, { color: colors.white }]}>Mark as completed →</Text>
+            <Text style={[styles.completeBtnText, { color: colors.background }]}>Mark as completed →</Text>
           </TouchableOpacity>
         )}
 

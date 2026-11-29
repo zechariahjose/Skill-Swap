@@ -1,8 +1,8 @@
 ﻿import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import {
-  Alert,
   FlatList,
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -16,6 +16,7 @@ import CategoryChip from '../components/CategoryChip';
 import EmptyState from '../components/EmptyState';
 import SkeletonCard from '../components/SkeletonCard';
 import SkillCard from '../components/SkillCard';
+import SwapSkillPicker from '../components/SwapSkillPicker';
 import Avatar from '../components/Avatar';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
@@ -41,6 +42,16 @@ export default function HomeScreen() {
   const [search, setSearch]                = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
   const [refreshing, setRefreshing]        = useState(false);
+  const [swapFeedback, setSwapFeedback] = useState<{
+    title: string;
+    message: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
+  const [swapSelection, setSwapSelection] = useState<{
+    requestedSkill: Skill;
+    offeredSkills: Skill[];
+  } | null>(null);
 
   const styles = getStyles(colors);
 
@@ -80,15 +91,9 @@ export default function HomeScreen() {
     try { await refreshSkills(); } finally { setRefreshing(false); }
   };
 
-  const sendSwapRequest = async (requestedSkill: Skill) => {
+  const submitSwapRequest = async (requestedSkill: Skill, offeredSkill: Skill) => {
     if (!userProfile) return;
     try {
-      const mySkills     = await getSkillsByUser(userProfile.uid);
-      const offeredSkill = mySkills.find((s) => s.type === 'offer');
-      if (!offeredSkill) {
-        Alert.alert('Add a skill first', 'Post at least one offered skill before requesting swaps.');
-        return;
-      }
       await createSwapRequest({
         fromUserId:          userProfile.uid,
         fromUserName:        userProfile.name,
@@ -102,10 +107,44 @@ export default function HomeScreen() {
         requestedSkillTitle: requestedSkill.title,
         status:              'pending',
       });
-      Alert.alert('Request sent', 'Your swap request has been sent.');
+      setSwapFeedback({ title: 'Request sent', message: 'Your swap request has been sent.' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Request failed';
-      Alert.alert('Unable to send request', message);
+      setSwapFeedback({ title: 'Unable to send request', message });
+    }
+  };
+
+  const sendSwapRequest = async (requestedSkill: Skill) => {
+    if (!userProfile) return;
+    try {
+      const offeredSkills = (await getSkillsByUser(userProfile.uid))
+        .filter((skill) => skill.type === 'offer');
+      const [onlyOffer] = offeredSkills;
+      if (offeredSkills.length === 0) {
+        setSwapFeedback({
+          title: 'Add a skill first',
+          message: 'Post at least one offered skill before requesting swaps.',
+          actionLabel: 'Add a skill',
+          onAction: () => router.push('/(tabs)/create'),
+        });
+        return;
+      }
+      if (offeredSkills.length === 1 && onlyOffer) {
+        await submitSwapRequest(requestedSkill, onlyOffer);
+        return;
+      }
+      setSwapSelection({ requestedSkill, offeredSkills });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Request failed';
+      setSwapFeedback({ title: 'Unable to send request', message });
+    }
+  };
+
+  const selectOfferedSkill = (offeredSkill: Skill) => {
+    const selection = swapSelection;
+    setSwapSelection(null);
+    if (selection) {
+      void submitSwapRequest(selection.requestedSkill, offeredSkill);
     }
   };
 
@@ -294,6 +333,57 @@ export default function HomeScreen() {
             </View>
           ) : undefined
         }
+      />
+      <Modal
+        visible={swapFeedback !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSwapFeedback(null)}
+      >
+        <View style={styles.feedbackBackdrop}>
+          <View style={[styles.feedbackCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.feedbackIcon, { backgroundColor: colors.accentSurface ?? colors.softSurface }]}>
+              <Ionicons
+                name={swapFeedback?.actionLabel ? 'add-outline' : 'checkmark-outline'}
+                size={22}
+                color={colors.accent}
+              />
+            </View>
+            <Text style={[styles.feedbackTitle, { color: colors.ink }]}>{swapFeedback?.title}</Text>
+            <Text style={[styles.feedbackMessage, { color: colors.muted }]}>{swapFeedback?.message}</Text>
+            <View style={styles.feedbackActions}>
+              {swapFeedback?.actionLabel && (
+                <TouchableOpacity
+                  onPress={() => setSwapFeedback(null)}
+                  style={[styles.feedbackButton, styles.feedbackSecondary, { borderColor: colors.border }]}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.feedbackButtonText, { color: colors.body }]}>Not now</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                onPress={() => {
+                  const action = swapFeedback?.onAction;
+                  setSwapFeedback(null);
+                  action?.();
+                }}
+                style={[styles.feedbackButton, styles.feedbackPrimary, { backgroundColor: colors.accent }]}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.feedbackButtonText, { color: colors.ink }]}>
+                  {swapFeedback?.actionLabel ?? 'Got it'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <SwapSkillPicker
+        visible={swapSelection !== null}
+        offeredSkills={swapSelection?.offeredSkills ?? []}
+        requestedSkill={swapSelection?.requestedSkill ?? null}
+        onSelect={selectOfferedSkill}
+        onClose={() => setSwapSelection(null)}
       />
     </View>
   );
@@ -577,5 +667,76 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
     emptyWrap: {
       paddingHorizontal: Theme.spacing.lg,
       paddingTop:        8,
+    },
+
+    feedbackBackdrop: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      backgroundColor: 'rgba(24, 22, 20, 0.48)',
+    },
+
+    feedbackCard: {
+      width: '100%',
+      maxWidth: 360,
+      borderRadius: 24,
+      borderWidth: 1,
+      padding: 24,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: 0.18,
+      shadowRadius: 24,
+      elevation: 12,
+    },
+
+    feedbackIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 16,
+    },
+
+    feedbackTitle: {
+      fontFamily: 'DMSerifDisplay_400Regular',
+      fontSize: 24,
+      lineHeight: 30,
+      marginBottom: 8,
+    },
+
+    feedbackMessage: {
+      fontFamily: 'Nunito_400Regular',
+      fontSize: 14,
+      lineHeight: 21,
+    },
+
+    feedbackActions: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: 10,
+      marginTop: 24,
+    },
+
+    feedbackButton: {
+      minHeight: 44,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderRadius: Theme.borderRadius.full,
+      paddingHorizontal: 18,
+    },
+
+    feedbackSecondary: {
+      borderWidth: 1,
+    },
+
+    feedbackPrimary: {
+      minWidth: 96,
+    },
+
+    feedbackButtonText: {
+      fontFamily: 'Nunito_700Bold',
+      fontSize: 14,
     },
   });
