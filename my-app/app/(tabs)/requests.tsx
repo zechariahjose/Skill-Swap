@@ -5,7 +5,11 @@ import SwapRequestCard from '../components/SwapRequestCard';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
-import { subscribeToSwapRequests, updateSwapStatus } from '../../src/firebase/firestore';
+import {
+  seedDemoIncomingSwapRequests,
+  subscribeToSwapRequests,
+  updateSwapStatus,
+} from '../../src/firebase/firestore';
 import { SwapRequest } from '../../src/types';
 
 type ViewMode = 'incoming' | 'outgoing';
@@ -22,6 +26,7 @@ export default function RequestsScreen() {
 
   useEffect(() => {
     if (!userProfile) return;
+    seedDemoIncomingSwapRequests(userProfile);
     const unsubscribe = subscribeToSwapRequests(userProfile.uid, (newIncoming, newOutgoing) => {
       setIncoming(newIncoming);
       setOutgoing(newOutgoing);

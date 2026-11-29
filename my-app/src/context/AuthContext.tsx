@@ -43,15 +43,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let unsub: (() => void) | undefined;
 
     const timer = setTimeout(() => {
-      unsub = subscribeToAuth(async (fbUser) => {
+      unsub = subscribeToAuth((fbUser) => {
         setFirebaseUser(fbUser);
         if (fbUser) {
-          await loadProfile(fbUser.uid);
+          void loadProfile(fbUser.uid)
+            .catch((error) => {
+              console.error('Failed to load the signed-in user profile:', error);
+              setUserProfile(null);
+              setIsAdmin(false);
+            })
+            .finally(() => setLoading(false));
         } else {
           setUserProfile(null);
           setIsAdmin(false);
+          setLoading(false);
         }
-        setLoading(false);
       });
     }, 500);
 

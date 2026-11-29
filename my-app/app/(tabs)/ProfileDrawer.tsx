@@ -2,6 +2,7 @@
 import {
   Animated,
   Easing,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,10 +10,12 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../src/context/ThemeContext';
 import { Theme } from '../../src/constants/Theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvailabilityStatus, PortfolioItem, PortfolioLink } from '../../src/types';
 
 type DrawerTab = 'profile' | 'portfolio' | 'account' | 'settings';
@@ -91,9 +94,13 @@ export default function ProfileDrawer({
   saving, onSignOut, onChangePassword, onDeleteAccount,
 }: ProfileDrawerProps) {
   const { colors, themeMode, setThemeMode } = useTheme();
-  const drawerTranslate = useRef(new Animated.Value(400)).current;
+  const insets = useSafeAreaInsets();
+  const { width: viewportWidth } = useWindowDimensions();
+  const drawerWidth = Math.min(viewportWidth * 0.9, 420);
+  const drawerTranslate = useRef(new Animated.Value(drawerWidth)).current;
   const overlayOpacity  = useRef(new Animated.Value(0)).current;
   const [activeTab, setActiveTab] = useState<DrawerTab>('profile');
+  const [modalVisible, setModalVisible] = useState(false);
 
   // Portfolio item form
   const [itemTitle, setItemTitle]             = useState('');
@@ -109,9 +116,10 @@ export default function ProfileDrawer({
   const [newPassword, setNewPassword] = useState('');
 
   useEffect(() => {
+    if (open) setModalVisible(true);
     Animated.parallel([
       Animated.timing(drawerTranslate, {
-        toValue: open ? 0 : 400,
+        toValue: open ? 0 : drawerWidth,
         duration: 280,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
@@ -122,8 +130,10 @@ export default function ProfileDrawer({
         easing: Easing.linear,
         useNativeDriver: true,
       }),
-    ]).start();
-  }, [drawerTranslate, overlayOpacity, open]);
+    ]).start(({ finished }) => {
+      if (finished && !open) setModalVisible(false);
+    });
+  }, [drawerTranslate, drawerWidth, overlayOpacity, open]);
 
   const createId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -181,16 +191,24 @@ export default function ProfileDrawer({
   
 
   return (
-    <View style={styles.drawerLayer} pointerEvents="box-none">
-      <Animated.View style={[styles.drawerOverlay, { opacity: overlayOpacity }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-      </Animated.View>
+    <Modal
+      visible={modalVisible}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View style={styles.modalRoot}>
+        <Animated.View style={[styles.drawerOverlay, { opacity: overlayOpacity }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        </Animated.View>
 
-      <Animated.View style={[styles.drawer, {
-        transform: [{ translateX: drawerTranslate }],
-        backgroundColor: colors.surface ?? '#1C1B1A',
-        borderLeftColor: colors.border ?? '#2E2C2A',
-      }]}>
+        <Animated.View style={[styles.drawer, {
+          width: drawerWidth,
+          transform: [{ translateX: drawerTranslate }],
+          backgroundColor: colors.surface ?? '#1C1B1A',
+          borderLeftColor: colors.border ?? '#2E2C2A',
+        }]}>
         <View style={styles.drawerHeader}>
           <View style={styles.drawerTitleBlock}>
             <Text style={[styles.drawerLabel, { color: colors.ink }]}>Settings</Text>
@@ -340,9 +358,6 @@ export default function ProfileDrawer({
               <TouchableOpacity style={[styles.dangerBtn, { borderColor: '#8B4444' }]} onPress={onDeleteAccount}>
                 <Text style={styles.dangerText}>Delete account</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.dangerBtn, { borderColor: '#8B4444' }]} onPress={onSignOut}>
-                <Text style={styles.dangerText}>Sign out</Text>
-              </TouchableOpacity>
             </View>
           )}
 
@@ -370,16 +385,28 @@ export default function ProfileDrawer({
           )}
 
         </ScrollView>
-      </Animated.View>
-    </View>
+
+        <View style={[styles.drawerFooter, { borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <TouchableOpacity
+            onPress={onSignOut}
+            style={[styles.logoutBtn, { backgroundColor: colors.ink }]}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="log-out-outline" size={18} color={colors.background} />
+            <Text style={[styles.logoutText, { color: colors.background }]}>Log out</Text>
+          </TouchableOpacity>
+        </View>
+        </Animated.View>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  drawerLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'flex-end' },
+  modalRoot: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-start' },
   drawerOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.52)' },
   drawer: {
-    width: '86%', height: '100%', paddingTop: 60, paddingHorizontal: Theme.spacing.lg,
+    height: '100%', paddingTop: 60, paddingHorizontal: Theme.spacing.lg,
     borderLeftWidth: 1, shadowColor: '#000', shadowOffset: { width: -8, height: 0 },
     shadowOpacity: 0.4, shadowRadius: 28, elevation: 24,
   },
@@ -393,6 +420,9 @@ const styles = StyleSheet.create({
   tabBtnText: { fontFamily: 'Nunito_700Bold', fontSize: 11 },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 120 },
+  drawerFooter: { paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: Theme.borderRadius.full },
+  logoutText: { fontFamily: 'Nunito_700Bold', fontSize: Theme.fontSize.small },
   section: { gap: 10, marginBottom: 20 },
   sectionLabel: { fontFamily: 'Nunito_700Bold', fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase' },
   hintText: { fontFamily: 'Nunito_400Regular', fontSize: 11, marginTop: -4 },

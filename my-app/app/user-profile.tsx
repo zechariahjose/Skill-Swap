@@ -23,8 +23,10 @@ import {
   getSkillsByUser,
   createConnection,
   getConnectionBetweenUsers,
+  subscribeToSwapRequests,
+  updateSwapStatus,
 } from '../src/firebase/firestore';
-import { Skill, User, AvailabilityStatus } from '../src/types';
+import { Skill, SwapRequest, User, AvailabilityStatus } from '../src/types';
 
 function getAvailMeta(status?: AvailabilityStatus) {
   switch (status) {
@@ -63,12 +65,27 @@ export default function UserProfileScreen() {
   const [connectionStatus, setConnectionStatus] = useState<'none' | 'pending' | 'connected'>('none');
   const [isCurrentUser, setIsCurrentUser] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [incomingSwapRequest, setIncomingSwapRequest] = useState<SwapRequest | null>(null);
+  const [acceptingSwap, setAcceptingSwap] = useState(false);
   const styles = getStyles(colors);
 
   useEffect(() => {
     if (!userId) { router.back(); return; }
     loadUserProfile();
   }, [userId]);
+
+  useEffect(() => {
+    if (!currentUser || !userId || currentUser.uid === userId) {
+      setIncomingSwapRequest(null);
+      return;
+    }
+
+    return subscribeToSwapRequests(currentUser.uid, (incoming) => {
+      setIncomingSwapRequest(
+        incoming.find((request) => request.fromUserId === userId && request.status === 'pending') ?? null
+      );
+    });
+  }, [currentUser?.uid, userId]);
 
   const loadUserProfile = async () => {
     try {
@@ -103,6 +120,20 @@ export default function UserProfileScreen() {
       setConnectionStatus('pending');
     } catch { Alert.alert('Error', 'Failed to send connection request'); }
     finally { setConnecting(false); }
+  };
+
+  const handleAcceptSwap = async () => {
+    if (!incomingSwapRequest || acceptingSwap) return;
+    try {
+      setAcceptingSwap(true);
+      await updateSwapStatus(incomingSwapRequest.id, 'accepted');
+      setIncomingSwapRequest(null);
+      Alert.alert('Swap confirmed', `You accepted ${user?.name}'s swap request.`);
+    } catch (error) {
+      Alert.alert('Unable to confirm swap', error instanceof Error ? error.message : 'Please try again.');
+    } finally {
+      setAcceptingSwap(false);
+    }
   };
 
   if (loading) return (
@@ -143,7 +174,25 @@ export default function UserProfileScreen() {
         <View style={[styles.availBadge, { backgroundColor: avail.color }]}>
           <Text style={styles.availText}>{avail.label}</Text>
         </View>
-        {!isCurrentUser && connectionStatus === 'none' && (
+        {incomingSwapRequest && (
+          <View style={styles.swapRequestBlock}>
+            <Text style={styles.swapRequestText}>
+              {incomingSwapRequest.offeredSkillTitle} ↔ {incomingSwapRequest.requestedSkillTitle}
+            </Text>
+            <TouchableOpacity
+              style={[styles.confirmSwapBtn, acceptingSwap && styles.connectBtnDisabled]}
+              onPress={handleAcceptSwap}
+              disabled={acceptingSwap}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="checkmark-circle-outline" size={16} color={colors.background} />
+              <Text style={[styles.connectBtnText, { color: colors.background }]}>
+                {acceptingSwap ? 'Confirming...' : 'Confirm swap'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {!isCurrentUser && connectionStatus === 'none' && !incomingSwapRequest && (
           <TouchableOpacity style={[styles.connectBtn, connecting && styles.connectBtnDisabled]} onPress={handleConnect} disabled={connecting} activeOpacity={0.85}>
             <Ionicons name='person-add-outline' size={16} color={colors.background} />
             <Text style={[styles.connectBtnText, { color: colors.background }]}>{connecting ? 'Sending...' : 'Connect'}</Text>
@@ -281,6 +330,9 @@ const getStyles = (colors: any) => StyleSheet.create({
   connectBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, paddingHorizontal: Theme.spacing.lg, paddingVertical: 10, borderRadius: Theme.borderRadius.full },
   connectBtnDisabled: { opacity: 0.5 },
   connectBtnText: { fontFamily: 'Nunito_700Bold', fontSize: Theme.fontSize.small },
+  swapRequestBlock: { width: '100%', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  swapRequestText: { fontFamily: 'Nunito_600SemiBold', fontSize: Theme.fontSize.small, color: colors.muted, textAlign: 'center' },
+  confirmSwapBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, paddingHorizontal: Theme.spacing.lg, paddingVertical: 10, borderRadius: Theme.borderRadius.full },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: Theme.spacing.md, paddingVertical: 7, borderRadius: Theme.borderRadius.full, borderWidth: 1 },
   statusPillText: { fontFamily: 'Nunito_600SemiBold', fontSize: Theme.fontSize.small },
   statsDivider: { width: '100%', height: 1, backgroundColor: colors.border, marginTop: 4 },

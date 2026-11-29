@@ -1,4 +1,4 @@
-﻿import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { Theme } from '../../src/constants/Theme';
@@ -277,8 +277,8 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="home"        />
       <Tabs.Screen name="requests"    />
-      <Tabs.Screen name="connections" />
       <Tabs.Screen name="create"      />
+      <Tabs.Screen name="connections" />
       <Tabs.Screen name="profile"     />
       <Tabs.Screen name="map" />
     </Tabs>

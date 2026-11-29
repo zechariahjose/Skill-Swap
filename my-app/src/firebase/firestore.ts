@@ -21,6 +21,7 @@ import { Skill, SwapRequest, SwapStatus, User, UserConnection } from '../types';
 let demoSkills: Skill[] = [];
 let demoSwapRequests: SwapRequest[] = [];
 const demoSkillListeners = new Set<(skills: Skill[]) => void>();
+const demoIncomingRequestsSeededFor = new Set<string>();
 
 function convertTimestamps<T extends Record<string, any>>(data: T): T {
   const result = { ...data } as Record<string, any>;
@@ -97,13 +98,14 @@ export async function updateUserProfile(uid: string, data: Partial<User>) {
 export async function getUserById(uid: string): Promise<User | null> {
   if (!isFirebaseConfigured || !db) {
     const seed = demoSkills.find((skill) => skill.userId === uid);
-    if (!seed) return null;
+    const request = demoSwapRequests.find((swap) => swap.fromUserId === uid);
+    if (!seed && !request) return null;
     return {
       uid,
-      name: seed.userName,
-      initials: seed.userInitials,
+      name: seed?.userName ?? request!.fromUserName,
+      initials: seed?.userInitials ?? request!.fromUserInitials,
       bio: '',
-      createdAt: new Date(),
+      createdAt: request?.createdAt ?? new Date(),
     };
   }
 
@@ -247,6 +249,52 @@ export function subscribeToSkills(callback: (skills: Skill[]) => void) {
 }
 
 // ─── SWAP REQUESTS ────────────────────────────────────────────────────────────
+
+export function seedDemoIncomingSwapRequests(user: Pick<User, 'uid' | 'name' | 'initials'>) {
+  if ((isFirebaseConfigured && db) || demoIncomingRequestsSeededFor.has(user.uid)) return;
+  demoIncomingRequestsSeededFor.add(user.uid);
+  if (demoSwapRequests.some((request) => request.toUserId === user.uid)) return;
+
+  const examples = [
+    { name: 'Maya Chen', skill: 'Logo design' },
+    { name: 'Andre Wilson', skill: 'Guitar lessons' },
+    { name: 'Sofia Patel', skill: 'Spanish conversation' },
+    { name: 'Noah Kim', skill: 'React Native mentoring' },
+    { name: 'Ava Robinson', skill: 'Portrait photography' },
+    { name: 'Leo Martinez', skill: 'Meal prep' },
+    { name: 'Priya Shah', skill: 'Resume review' },
+    { name: 'Ethan Brooks', skill: 'Beginner piano' },
+    { name: 'Amara Okafor', skill: 'Brand strategy' },
+    { name: 'Lucas Martin', skill: 'Video editing' },
+  ];
+  const now = Date.now();
+
+  demoSwapRequests = [
+    ...examples.map(({ name, skill }, index): SwapRequest => {
+      const initials = name
+        .split(' ')
+        .map((part) => part[0] ?? '')
+        .join('')
+        .toUpperCase();
+      return {
+        id: `demo_seed_${user.uid}_${index + 1}`,
+        fromUserId: `demo_requester_${index + 1}`,
+        fromUserName: name,
+        fromUserInitials: initials,
+        toUserId: user.uid,
+        toUserName: user.name,
+        toUserInitials: user.initials,
+        offeredSkillId: `demo_offered_skill_${index + 1}`,
+        offeredSkillTitle: skill,
+        requestedSkillId: `demo_requested_skill_${user.uid}`,
+        requestedSkillTitle: 'Your skill',
+        status: 'pending',
+        createdAt: new Date(now - index * 60 * 60 * 1000),
+      };
+    }),
+    ...demoSwapRequests,
+  ];
+}
 
 export async function createSwapRequest(
   request: Omit<SwapRequest, 'id' | 'createdAt'>
