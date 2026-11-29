@@ -370,7 +370,7 @@ export default function HomeScreen() {
                 style={[styles.feedbackButton, styles.feedbackPrimary, { backgroundColor: colors.accent }]}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.feedbackButtonText, { color: colors.ink }]}>
+                <Text style={[styles.feedbackButtonText, { color: colors.background }]}>
                   {swapFeedback?.actionLabel ?? 'Got it'}
                 </Text>
               </TouchableOpacity>
