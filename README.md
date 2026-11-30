@@ -88,7 +88,9 @@ On the web, Google sign-in uses Firebase's popup flow. On iOS and Android, Expo 
 
 ## Google Maps Setup
 
-The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. It currently shows an interactive map without location permission or skill pins; skill records do not yet include coordinates.
+The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. Skill records do not yet include coordinates or map pins.
+
+The first time each signed-in user opens the map on a device, the app asks for foreground location permission and requires it to continue. Coordinates are used temporarily to center the map (and show the current-position marker on native devices) and are not saved; only the per-user consent marker is stored on the device. Native builds must be rebuilt after changing the location permission configuration.
 
 1. In Google Cloud Console, enable **Maps SDK for Android**, **Maps SDK for iOS**, and **Maps JavaScript API**.
 2. Create separate API keys and restrict them:

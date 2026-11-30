@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
+import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 
-export default function GoogleMapCanvasFallback() {
+export default function GoogleMapCanvasFallback(_props: { location: MapCoordinates }) {
   const { colors } = useTheme();
 
   return (
