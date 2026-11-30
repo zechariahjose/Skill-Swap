@@ -5,7 +5,8 @@ import { useIdTokenAuthRequest } from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { useTheme } from '../../src/context/ThemeContext';
-import { signInWithGoogle } from '../../src/firebase/auth';
+import { signInWithGoogle, signInWithGooglePopup } from '../../src/firebase/auth';
+import { isFirebaseConfigured } from '../../src/firebase/config';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -36,14 +37,22 @@ export default function GoogleSignInButton({
     android: androidClientId,
     default: webClientId,
   });
-  const isConfigured = Boolean(platformClientId);
+  const isWeb = Platform.OS === 'web';
+  const isConfigured = isWeb ? isFirebaseConfigured : Boolean(platformClientId);
 
   const onPress = async () => {
-    if (!request || !isConfigured || submitting || disabled) return;
+    if ((!isWeb && !request) || !isConfigured || submitting || disabled) return;
 
     try {
       setErrorMessage(null);
       setSubmitting(true);
+
+      if (isWeb) {
+        const user = await signInWithGooglePopup();
+        await onSignedIn(user);
+        return;
+      }
+
       const result = await promptAsync();
       if (result.type === 'cancel' || result.type === 'dismiss') return;
       if (result.type === 'error') {
@@ -83,10 +92,10 @@ export default function GoogleSignInButton({
         style={[
           styles.button,
           { backgroundColor: colors.surface, borderColor: colors.border },
-          (disabled || submitting || !request || !isConfigured) && styles.disabled,
+          (disabled || submitting || (!isWeb && !request) || !isConfigured) && styles.disabled,
         ]}
         onPress={onPress}
-        disabled={disabled || submitting || !request || !isConfigured}
+        disabled={disabled || submitting || (!isWeb && !request) || !isConfigured}
         activeOpacity={0.8}
       >
         {submitting ? (
@@ -103,7 +112,9 @@ export default function GoogleSignInButton({
       )}
       {!isConfigured && (
         <Text style={[styles.helpText, { color: colors.muted }]}>
-          Add the Google OAuth client ID for this platform to your environment settings.
+          {isWeb
+            ? 'Enable Google sign-in in Firebase Authentication to use Google sign-in on web.'
+            : 'Add the Google OAuth client ID for this platform to your environment settings.'}
         </Text>
       )}
     </View>

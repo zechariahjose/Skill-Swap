@@ -9,6 +9,7 @@ import {
   deleteUser,
   GoogleAuthProvider,
   signInWithCredential,
+  signInWithPopup,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { getAuthInstance, db, isFirebaseConfigured } from './config';
@@ -149,15 +150,11 @@ export async function login(email: string, password: string): Promise<FirebaseUs
   return cred.user;
 }
 
-/** Sign in with a Google ID token and create a profile for first-time users. */
-export async function signInWithGoogle(idToken: string): Promise<FirebaseUser> {
-  const auth = getAuthInstance();
-  if (!isFirebaseConfigured || !auth || !db) {
-    throw new Error('Google sign-in requires Firebase to be configured.');
+async function ensureGoogleProfile(user: FirebaseUser): Promise<FirebaseUser> {
+  if (!db) {
+    throw new Error('Google sign-in requires Firebase Firestore to be configured.');
   }
 
-  const credential = GoogleAuthProvider.credential(idToken);
-  const { user } = await signInWithCredential(auth, credential);
   const profileRef = doc(db, 'users', user.uid);
   const profileSnapshot = await getDoc(profileRef);
 
@@ -182,6 +179,31 @@ export async function signInWithGoogle(idToken: string): Promise<FirebaseUser> {
   }
 
   return user;
+}
+
+/** Sign in with a Google ID token and create a profile for first-time users. */
+export async function signInWithGoogle(idToken: string): Promise<FirebaseUser> {
+  const auth = getAuthInstance();
+  if (!isFirebaseConfigured || !auth || !db) {
+    throw new Error('Google sign-in requires Firebase to be configured.');
+  }
+
+  const credential = GoogleAuthProvider.credential(idToken);
+  const { user } = await signInWithCredential(auth, credential);
+  return ensureGoogleProfile(user);
+}
+
+/** Sign in with Firebase's web popup flow and create a profile for first-time users. */
+export async function signInWithGooglePopup(): Promise<FirebaseUser> {
+  const auth = getAuthInstance();
+  if (!isFirebaseConfigured || !auth || !db) {
+    throw new Error('Google sign-in requires Firebase to be configured.');
+  }
+
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const { user } = await signInWithPopup(auth, provider);
+  return ensureGoogleProfile(user);
 }
 
 /** Sign out */

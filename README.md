@@ -64,12 +64,13 @@ The app falls back to in-memory demo behavior when Firebase configuration is abs
 
 ## Google Sign-In Setup
 
-Google sign-in uses Expo AuthSession to obtain a Google ID token, then exchanges it with Firebase Authentication. OAuth client IDs are public identifiers, not client secrets. Never put a Google client secret in the app.
+On the web, Google sign-in uses Firebase's popup flow. On iOS and Android, Expo AuthSession obtains a Google ID token which is exchanged with Firebase Authentication. OAuth client IDs are public identifiers, not client secrets. Never put a Google client secret in the app.
 
 1. Use the same Google Cloud project linked to your Firebase project. In **Google Cloud Console → Google Auth Platform**, configure the consent screen and create OAuth client IDs for the platforms you use:
    - **Web application** client ID
    - **iOS** client ID, using the bundle ID `com.skillswap.app`
    - **Android** client ID, using the package name `com.skillswap.app`
+   For the web client, add `https://<your-firebase-auth-domain>/__/auth/handler` as an authorized redirect URI. Find the auth domain in your Firebase web app configuration (it is usually `<project-id>.firebaseapp.com`).
 2. For Android, add the SHA-1 signing fingerprints for each build certificate you use to the Android app in Firebase project settings. The debug, EAS development, and Play Store signing certificates may have different fingerprints.
 3. Put the client IDs in `.env`:
 
@@ -79,8 +80,8 @@ Google sign-in uses Expo AuthSession to obtain a Google ID token, then exchanges
     EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=your-android-client-id.apps.googleusercontent.com
     ```
 
-    Only the web client ID is needed for web. Native sign-in requires the client ID for that platform. Do not include a client secret.
-4. In Firebase Authentication, make sure Google is enabled and the support email is set. Add your web development/production domains to Firebase Authentication's **Authorized domains** when prompted.
+    The web client ID is also used as the token audience for native sign-in. Web sign-in uses Firebase's popup flow and does not use the client ID from `.env` directly. Do not include a client secret.
+4. In Firebase Authentication, enable Google and set the support email. Confirm its web OAuth client matches the client created above, and add your development/production site domains (including `localhost` for local development) to Firebase Authentication's **Authorized domains**.
 5. Restart Expo after editing environment variables.
 
 > **Expo Go limitation:** Google OAuth redirects for this app require the app's custom URL scheme. Expo Go does not support this OAuth flow. Use a development build on your iPhone or Android device; changing `app.json`, app identifiers, or OAuth settings also requires rebuilding the development app.
