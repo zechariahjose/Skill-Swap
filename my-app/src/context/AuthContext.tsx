@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User as FirebaseUser } from 'firebase/auth';
-import { subscribeToAuth, getUserProfile } from '../firebase/auth';
+import { ensureGoogleProfile, subscribeToAuth, getUserProfile } from '../firebase/auth';
 import { isAdminUser } from '../firebase/firestore';
 import { User } from '../types';
 
@@ -26,7 +26,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin,      setIsAdmin]      = useState(false);
   const [loading,      setLoading]      = useState(true);
 
-  const loadProfile = async (uid: string) => {
+  const loadProfile = async (authUser: FirebaseUser) => {
+    const { uid } = authUser;
+    if (authUser.providerData?.some(({ providerId }) => providerId === 'google.com')) {
+      await ensureGoogleProfile(authUser);
+    }
+
     const [profile, adminStatus] = await Promise.all([
       getUserProfile(uid),
       isAdminUser(uid),
@@ -36,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshProfile = async () => {
-    if (firebaseUser) await loadProfile(firebaseUser.uid);
+    if (firebaseUser) await loadProfile(firebaseUser);
   };
 
   useEffect(() => {
@@ -46,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       unsub = subscribeToAuth((fbUser) => {
         setFirebaseUser(fbUser);
         if (fbUser) {
-          void loadProfile(fbUser.uid)
+          void loadProfile(fbUser)
             .catch((error) => {
               console.error('Failed to load the signed-in user profile:', error);
               setUserProfile(null);
