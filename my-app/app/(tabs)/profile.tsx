@@ -184,19 +184,43 @@ export default function ProfileScreen() {
     }
   };
 
+  const confirmDeleteAccount = async () => {
+    try {
+      setDrawerOpen(false);
+      await deleteCurrentAccount();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Please try again.';
+      const reauthenticationRequired =
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'auth/requires-recent-login';
+      const detail = reauthenticationRequired
+        ? 'Please sign out, sign in again, and retry account deletion.'
+        : message;
+
+      if (Platform.OS === 'web') {
+        window.alert(`Delete failed: ${detail}`);
+      } else {
+        Alert.alert('Delete failed', detail);
+      }
+    }
+  };
+
   const handleDeleteAccount = async () => {
-    Alert.alert('Delete account?', 'This action cannot be undone.', [
+    const message = 'This action cannot be undone.';
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Delete account?\n\n${message}`)) {
+        await confirmDeleteAccount();
+      }
+      return;
+    }
+
+    Alert.alert('Delete account?', message, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete', style: 'destructive',
-        onPress: async () => {
-          try {
-            setDrawerOpen(false);
-            await deleteCurrentAccount();
-          } catch (error) {
-            Alert.alert('Delete failed', error instanceof Error ? error.message : 'Please try again.');
-          }
-        },
+        onPress: () => { void confirmDeleteAccount(); },
       },
     ]);
   };

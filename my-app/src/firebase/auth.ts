@@ -11,7 +11,7 @@ import {
   signInWithCredential,
   signInWithPopup,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { deleteDoc, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { getAuthInstance, db, isFirebaseConfigured } from './config';
 
 type DemoUser = {
@@ -237,10 +237,48 @@ export async function changePassword(newPassword: string): Promise<void> {
 
 export async function deleteCurrentAccount(): Promise<void> {
   const auth = getAuthInstance();
-  if (!isFirebaseConfigured || !auth || !auth.currentUser) {
-    throw new Error('Delete account is unavailable in demo mode.');
+  if (!isFirebaseConfigured || !auth) {
+    if (!demoCurrentUser) {
+      throw new Error('There is no signed-in demo account to delete.');
+    }
+
+    for (const [email, user] of demoUsersByEmail.entries()) {
+      if (user.uid === demoCurrentUser.uid) {
+        demoUsersByEmail.delete(email);
+        break;
+      }
+    }
+    demoCurrentUser = null;
+    emitDemoAuth();
+    return;
   }
-  await deleteUser(auth.currentUser);
+
+  const user = auth.currentUser;
+  if (!user || !db) {
+    throw new Error('There is no signed-in account to delete.');
+  }
+
+  const profileRef = doc(db, 'users', user.uid);
+  const profileSnapshot = await getDoc(profileRef);
+  if (profileSnapshot.exists()) {
+    await deleteDoc(profileRef);
+  }
+
+  try {
+    await deleteUser(user);
+  } catch (error) {
+    if (profileSnapshot.exists()) {
+      try {
+        await setDoc(profileRef, profileSnapshot.data());
+      } catch (restoreError) {
+        const message = error instanceof Error ? error.message : 'Account deletion failed.';
+        const restoreMessage =
+          restoreError instanceof Error ? restoreError.message : 'Profile restoration failed.';
+        throw new Error(`${message} The profile could not be restored: ${restoreMessage}`);
+      }
+    }
+    throw error;
+  }
 }
 
 /** Get Firestore user profile */
