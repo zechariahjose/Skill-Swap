@@ -2,9 +2,15 @@ import Constants from 'expo-constants';
 import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
-import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 
-export default function GoogleMapCanvas({ location }: { location: MapCoordinates }) {
+const INITIAL_REGION = {
+  latitude: 20,
+  longitude: 0,
+  latitudeDelta: 70,
+  longitudeDelta: 70,
+};
+
+export default function GoogleMapCanvas() {
   const { colors } = useTheme();
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';
   const mapsConfigured =
@@ -25,15 +31,9 @@ export default function GoogleMapCanvas({ location }: { location: MapCoordinates
     <MapView
       style={StyleSheet.absoluteFill}
       provider={PROVIDER_GOOGLE}
-      initialRegion={{
-        latitude: location.latitude,
-        longitude: location.longitude,
-        latitudeDelta: 0.1,
-        longitudeDelta: 0.1,
-      }}
+      initialRegion={INITIAL_REGION}
       showsCompass
       showsScale
-      showsUserLocation
       toolbarEnabled
       accessibilityLabel="Interactive Google map"
     />

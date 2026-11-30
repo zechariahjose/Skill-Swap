@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   ScrollView,
@@ -21,19 +20,10 @@ import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import { createSwapRequest, getSkillsByUser } from '../../src/firebase/firestore';
 import { useSkills } from '../../src/hooks/useSkills';
-import { useMapLocation } from '../../src/hooks/useMapLocation';
 import { CATEGORIES, Category, Skill } from '../../src/types';
 
 export default function MapScreen() {
-  const { firebaseUser, userProfile } = useAuthContext();
-  const userId = firebaseUser?.uid ?? userProfile?.uid ?? null;
-
-  return <MapScreenContent key={userId ?? 'signed-out'} userId={userId} />;
-}
-
-function MapScreenContent({ userId }: { userId: string | null }) {
-  const mapLocation = useMapLocation(userId);
-  const { skills } = useSkills(mapLocation.status === 'ready');
+  const { skills } = useSkills();
   const { userProfile } = useAuthContext();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -117,70 +107,9 @@ function MapScreenContent({ userId }: { userId: string | null }) {
     }
   };
 
-  if (mapLocation.status !== 'ready' || !mapLocation.location) {
-    const isBusy = mapLocation.status === 'loading' || mapLocation.status === 'requesting';
-    const title = mapLocation.status === 'loading'
-      ? 'Checking location access'
-      : mapLocation.status === 'requesting'
-        ? 'Getting your location'
-        : mapLocation.status === 'error'
-          ? 'Location unavailable'
-          : 'Share your location';
-
-    return (
-      <View
-        style={[
-          styles.screen,
-          styles.locationGate,
-          {
-            backgroundColor: '#EEECE6',
-            paddingTop: insets.top + 24,
-            paddingBottom: insets.bottom + 24,
-          },
-        ]}
-      >
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() => router.back()}
-          style={[styles.locationGateBack, { top: insets.top + 10 }]}
-        >
-          <Ionicons name="arrow-back" size={18} color={colors.ink} />
-          <Text style={styles.locationGateBackText}>Go back</Text>
-        </TouchableOpacity>
-        {isBusy ? (
-          <ActivityIndicator size="large" color={colors.ink} />
-        ) : (
-          <Ionicons name="location-outline" size={36} color={colors.ink} />
-        )}
-        <Text style={styles.locationGateTitle}>{title}</Text>
-        <Text style={styles.locationGateDescription}>
-          Your location is required to open the map. We use it to center the map and, on native devices, show your position. We do not save your coordinates.
-        </Text>
-        {mapLocation.error && (
-          <Text style={[styles.locationGateError, { color: colors.statusRed }]}>
-            {mapLocation.error}
-          </Text>
-        )}
-        {!isBusy && (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => void mapLocation.requestLocation()}
-            style={[styles.locationGateButton, { backgroundColor: colors.ink }]}
-            activeOpacity={0.85}
-          >
-            <Text style={[styles.locationGateButtonText, { color: colors.white }]}>
-              {mapLocation.status === 'needs-consent' ? 'Share my location' : 'Try again'}
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
-    );
-  }
-
   return (
     <View style={[styles.screen, { backgroundColor: '#EEECE6' }]}>
-      <GoogleMapCanvas location={mapLocation.location} />
+      <GoogleMapCanvas />
 
       <View style={[styles.content, { paddingTop: insets.top + 10 }]}>
         <View style={styles.topRow}>
@@ -352,58 +281,6 @@ function MapScreenContent({ userId }: { userId: string | null }) {
 const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
   StyleSheet.create({
     screen: { flex: 1, overflow: 'hidden' },
-    locationGate: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 30,
-      gap: 14,
-    },
-    locationGateBack: {
-      position: 'absolute',
-      left: 18,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 7,
-      paddingVertical: 8,
-      paddingHorizontal: 10,
-    },
-    locationGateBackText: {
-      color: colors.ink,
-      fontFamily: 'Nunito_600SemiBold',
-      fontSize: 13,
-    },
-    locationGateTitle: {
-      color: colors.ink,
-      fontFamily: 'DMSerifDisplay_400Regular',
-      fontSize: 28,
-      textAlign: 'center',
-    },
-    locationGateDescription: {
-      color: colors.muted,
-      fontFamily: 'Nunito_400Regular',
-      fontSize: 14,
-      lineHeight: 21,
-      textAlign: 'center',
-    },
-    locationGateError: {
-      fontFamily: 'Nunito_600SemiBold',
-      fontSize: 13,
-      lineHeight: 19,
-      textAlign: 'center',
-    },
-    locationGateButton: {
-      minHeight: 48,
-      minWidth: 190,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: Theme.borderRadius.full,
-      paddingHorizontal: 22,
-      marginTop: 6,
-    },
-    locationGateButtonText: {
-      fontFamily: 'Nunito_700Bold',
-      fontSize: 14,
-    },
     content: {
       zIndex: 2,
       paddingHorizontal: Theme.spacing.lg,
