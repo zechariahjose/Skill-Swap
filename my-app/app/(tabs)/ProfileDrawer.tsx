@@ -1,11 +1,16 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
+  AppState,
   Animated,
   Easing,
+  Linking,
   Modal,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -13,14 +18,20 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import { useTheme } from '../../src/context/ThemeContext';
 import { Theme } from '../../src/constants/Theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvailabilityStatus, PortfolioItem, PortfolioLink } from '../../src/types';
+import { resetMapLocationConsent } from '../../src/hooks/useMapLocation';
+import { useLocationPrivacySettings } from '../../src/hooks/useLocationPrivacySettings';
+import type { LocationVisibility } from '../../src/hooks/useLocationPrivacySettings';
 
 type DrawerTab = 'profile' | 'portfolio' | 'account' | 'settings';
 
 type SocialLinks = { slot1?: string; slot2?: string; slot3?: string; slot4?: string };
+
+const locationVisibilityChoices: LocationVisibility[] = ['Everyone', 'Connections', 'Only me'];
 
 // â”€â”€â”€ InputCard â€” defined outside ProfileDrawer to prevent remount on every keystroke â”€â”€
 
@@ -49,9 +60,43 @@ function InputCard({ label, value, onChange, placeholder, multiline, secure, col
   );
 }
 
+function PrivacySwitchRow({
+  title,
+  description,
+  value,
+  disabled,
+  colors,
+  onValueChange,
+}: {
+  title: string;
+  description: string;
+  value: boolean;
+  disabled: boolean;
+  colors: any;
+  onValueChange: (value: boolean) => void;
+}) {
+  return (
+    <View style={styles.locationSettingRow}>
+      <View style={styles.locationSettingCopy}>
+        <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>{title}</Text>
+        <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>{description}</Text>
+      </View>
+      <Switch
+        accessibilityLabel={title}
+        value={value}
+        disabled={disabled}
+        onValueChange={onValueChange}
+        trackColor={{ false: colors.border, true: colors.accent }}
+        thumbColor={colors.surface}
+      />
+    </View>
+  );
+}
+
 type ProfileDrawerProps = {
   open: boolean;
   onClose: () => void;
+  userId: string | null;
   name: string;
   bio: string;
   location: string;
@@ -84,7 +129,7 @@ type ProfileDrawerProps = {
 };
 
 export default function ProfileDrawer({
-  open, onClose,
+  open, onClose, userId,
   name, bio, location, pronouns, company, gmail, website, socialLinks,
   portfolioItems, portfolioLinks, availabilityStatus,
   onNameChange, onBioChange, onLocationChange,
@@ -114,6 +159,10 @@ export default function ProfileDrawer({
   const [linkUrl, setLinkUrl]     = useState('');
 
   const [newPassword, setNewPassword] = useState('');
+  const [deviceLocationGranted, setDeviceLocationGranted] = useState<boolean | null>(null);
+  const [locationPermissionBusy, setLocationPermissionBusy] = useState(false);
+  const [locationPermissionError, setLocationPermissionError] = useState<string | null>(null);
+  const locationPrivacy = useLocationPrivacySettings(userId, open && activeTab === 'settings');
 
   useEffect(() => {
     if (open) setModalVisible(true);
@@ -135,7 +184,129 @@ export default function ProfileDrawer({
     });
   }, [drawerTranslate, drawerWidth, overlayOpacity, open]);
 
+  useEffect(() => {
+    if (!open || activeTab !== 'settings') return;
+
+    let active = true;
+    const refreshPermission = async () => {
+      try {
+        const permission = await Location.getForegroundPermissionsAsync();
+        if (active) {
+          setDeviceLocationGranted(permission.granted);
+          setLocationPermissionError(null);
+        }
+      } catch (error) {
+        if (active) {
+          setDeviceLocationGranted(null);
+          setLocationPermissionError(
+            error instanceof Error ? error.message : 'Could not read location permission status.'
+          );
+        }
+      }
+    };
+
+    void refreshPermission();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshPermission();
+    });
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [activeTab, open]);
+
   const createId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  const requestDeviceLocation = async (): Promise<boolean> => {
+    setLocationPermissionBusy(true);
+    setLocationPermissionError(null);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      setDeviceLocationGranted(permission.granted);
+      if (!permission.granted) {
+        setLocationPermissionError(
+          permission.canAskAgain
+            ? 'Location permission was not granted. Allow it to use map features.'
+            : 'Location access is blocked. Enable it in browser or device settings, then retry.'
+        );
+        if (!permission.canAskAgain && Platform.OS !== 'web') {
+          Alert.alert(
+            'Location access is blocked',
+            'Enable location permission for Skill Swap in your device settings, then return here.'
+          );
+        }
+      }
+      return permission.granted;
+    } catch (error) {
+      setLocationPermissionError(
+        error instanceof Error ? error.message : 'Could not request location permission.'
+      );
+      return false;
+    } finally {
+      setLocationPermissionBusy(false);
+    }
+  };
+
+  const openLocationSettings = async () => {
+    if (Platform.OS === 'web') {
+      Alert.alert(
+        'Manage browser location access',
+        'Use your browser’s site settings to change or reset location access for Skill Swap.'
+      );
+      return;
+    }
+
+    try {
+      await Linking.openSettings();
+    } catch (error) {
+      setLocationPermissionError(
+        error instanceof Error ? error.message : 'Could not open device settings.'
+      );
+    }
+  };
+
+  const resetLocationPermission = async () => {
+    if (userId) {
+      try {
+        await resetMapLocationConsent(userId);
+      } catch (error) {
+        setLocationPermissionError(
+          error instanceof Error ? error.message : 'Could not reset the app’s location consent.'
+        );
+        return;
+      }
+    }
+
+    if (deviceLocationGranted) {
+      await openLocationSettings();
+    } else {
+      await requestDeviceLocation();
+    }
+  };
+
+  const changeLocationAccess = async (enabled: boolean) => {
+    if (!enabled) {
+      const saved = await locationPrivacy.updatePreferences({ locationAccessEnabled: false });
+      if (!saved) return;
+
+      if (userId) {
+        try {
+          await resetMapLocationConsent(userId);
+        } catch (error) {
+          setLocationPermissionError(
+            error instanceof Error ? error.message : 'Could not reset the app’s location consent.'
+          );
+        }
+      }
+      return;
+    }
+
+    const granted = deviceLocationGranted === true || await requestDeviceLocation();
+    if (granted) {
+      await locationPrivacy.updatePreferences({ locationAccessEnabled: true });
+    }
+  };
 
   // Portfolio item â€” only title is required
   const addPortfolioItem = async () => {
@@ -364,6 +535,137 @@ export default function ProfileDrawer({
           {/* â”€â”€ SETTINGS TAB â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           {activeTab === 'settings' && (
             <View style={styles.section}>
+              <Text style={[styles.sectionLabel, { color: colors.muted }]}>LOCATION & PRIVACY</Text>
+              <Text style={[styles.hintText, { color: colors.muted }]}>
+                Manage how Skill Swap uses your location.
+              </Text>
+
+              <View style={[styles.locationSettingsCard, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
+                <View style={styles.locationSettingRow}>
+                  <View style={styles.locationSettingCopy}>
+                    <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Location access</Text>
+                    <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>
+                      Allow Skill Swap to use your device location.
+                    </Text>
+                  </View>
+                  <View style={styles.locationAccessControl}>
+                    <Text style={[styles.locationPermissionStatus, { color: colors.muted }]}>
+                      {deviceLocationGranted === null || locationPrivacy.loading
+                        ? 'Checking…'
+                        : !locationPrivacy.preferences.locationAccessEnabled
+                          ? 'Off'
+                          : deviceLocationGranted
+                            ? 'Enabled'
+                            : 'Permission needed'}
+                    </Text>
+                    <Switch
+                      accessibilityLabel="Allow Skill Swap to use your device location"
+                      value={locationPrivacy.preferences.locationAccessEnabled && deviceLocationGranted === true}
+                      disabled={deviceLocationGranted === null || locationPrivacy.loading || locationPrivacy.saving || locationPermissionBusy}
+                      onValueChange={(enabled) => void changeLocationAccess(enabled)}
+                      trackColor={{ false: colors.border, true: colors.accent }}
+                      thumbColor={colors.surface}
+                    />
+                  </View>
+                </View>
+
+                <View style={[styles.locationDivider, { backgroundColor: colors.border }]} />
+                <PrivacySwitchRow
+                  title="Show me on the map"
+                  description="Allow other users to discover you nearby."
+                  value={locationPrivacy.preferences.showMeOnMap}
+                  disabled={locationPrivacy.loading || locationPrivacy.saving}
+                  colors={colors}
+                  onValueChange={(value) => void locationPrivacy.updatePreferences({ showMeOnMap: value })}
+                />
+
+                <View style={[styles.locationDivider, { backgroundColor: colors.border }]} />
+                <PrivacySwitchRow
+                  title="Show approximate distance"
+                  description="Display how far away you are without revealing exact coordinates."
+                  value={locationPrivacy.preferences.showApproximateDistance}
+                  disabled={locationPrivacy.loading || locationPrivacy.saving}
+                  colors={colors}
+                  onValueChange={(value) => void locationPrivacy.updatePreferences({ showApproximateDistance: value })}
+                />
+
+                <View style={[styles.locationDivider, { backgroundColor: colors.border }]} />
+                <View style={styles.locationSettingGroup}>
+                  <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Location visibility</Text>
+                  <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>
+                    Control who can discover you.
+                  </Text>
+                  <View style={styles.visibilityChoices}>
+                    {locationVisibilityChoices.map((visibility) => {
+                      const selected = locationPrivacy.preferences.visibility === visibility;
+                      return (
+                        <TouchableOpacity
+                          key={visibility}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          disabled={locationPrivacy.loading || locationPrivacy.saving}
+                          onPress={() => void locationPrivacy.updatePreferences({ visibility })}
+                          style={[
+                            styles.visibilityChoice,
+                            {
+                              backgroundColor: selected ? colors.ink : colors.surface,
+                              borderColor: selected ? colors.ink : colors.border,
+                            },
+                          ]}
+                        >
+                          <Text style={[
+                            styles.visibilityChoiceText,
+                            { color: selected ? colors.white : colors.body },
+                          ]}>
+                            {visibility}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View style={[styles.locationDivider, { backgroundColor: colors.border }]} />
+                <PrivacySwitchRow
+                  title="Pause location discovery"
+                  description="Temporarily hide your profile from nearby users."
+                  value={locationPrivacy.preferences.pauseDiscovery}
+                  disabled={locationPrivacy.loading || locationPrivacy.saving}
+                  colors={colors}
+                  onValueChange={(value) => void locationPrivacy.updatePreferences({ pauseDiscovery: value })}
+                />
+              </View>
+
+              {(locationPrivacy.error || locationPermissionError) && (
+                <Text style={[styles.locationError, { color: colors.statusRed }]}>
+                  {locationPrivacy.error ?? locationPermissionError}
+                </Text>
+              )}
+              <Text style={[styles.locationPrivacyNote, { color: colors.muted }]}>
+                These preferences are saved on this device. Nearby discovery is not active yet; Skill Swap does not store your coordinates or share them with other members.
+              </Text>
+
+              <View style={[styles.locationSettingsCard, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
+                <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Location data</Text>
+                <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>
+                  Your location is used temporarily to center the map and is not saved to your Skill Swap account.
+                </Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={locationPermissionBusy}
+                  onPress={() => void resetLocationPermission()}
+                  style={styles.resetLocationButton}
+                >
+                  <Ionicons name="refresh-outline" size={18} color={colors.accent} />
+                  <View style={styles.locationSettingCopy}>
+                    <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Reset location permission</Text>
+                    <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>
+                      Review or request device location permission again.
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
+
               <Text style={[styles.sectionLabel, { color: colors.muted }]}>APP SETTINGS</Text>
               <View style={styles.row}>
                 {(['light', 'dark'] as const).map((mode) => {
@@ -426,6 +728,21 @@ const styles = StyleSheet.create({
   section: { gap: 10, marginBottom: 20 },
   sectionLabel: { fontFamily: 'Nunito_700Bold', fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase' },
   hintText: { fontFamily: 'Nunito_400Regular', fontSize: 11, marginTop: -4 },
+  locationSettingsCard: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 2, gap: 2 },
+  locationSettingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 13 },
+  locationSettingCopy: { flex: 1, gap: 3 },
+  locationSettingGroup: { paddingVertical: 13, gap: 4 },
+  locationSettingTitle: { fontFamily: 'Nunito_700Bold', fontSize: 13 },
+  locationSettingDescription: { fontFamily: 'Nunito_400Regular', fontSize: 11, lineHeight: 16 },
+  locationAccessControl: { alignItems: 'center', gap: 2 },
+  locationPermissionStatus: { fontFamily: 'Nunito_700Bold', fontSize: 10 },
+  locationDivider: { height: StyleSheet.hairlineWidth },
+  visibilityChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 7 },
+  visibilityChoice: { borderWidth: 1, borderRadius: Theme.borderRadius.full, paddingHorizontal: 10, paddingVertical: 7 },
+  visibilityChoiceText: { fontFamily: 'Nunito_600SemiBold', fontSize: 11 },
+  locationError: { fontFamily: 'Nunito_600SemiBold', fontSize: 11, lineHeight: 16 },
+  locationPrivacyNote: { fontFamily: 'Nunito_400Regular', fontSize: 11, lineHeight: 16 },
+  resetLocationButton: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 10, marginTop: 4 },
   inputCard: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 6, gap: 2 },
   inputFloatLabel: { fontFamily: 'Nunito_700Bold', fontSize: 9, letterSpacing: 1.2, textTransform: 'uppercase' },
   inputField: { fontFamily: 'Nunito_400Regular', fontSize: 15, paddingVertical: 4 },

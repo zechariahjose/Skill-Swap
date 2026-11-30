@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
+import { useFocusEffect } from 'expo-router';
+import { getLocationAccessEnabled } from './useLocationPrivacySettings';
 
 export type MapCoordinates = {
   latitude: number;
@@ -27,6 +29,10 @@ function consentStorageKey(userId: string) {
   return `@skillswap/map-location-consent:${userId}`;
 }
 
+export function resetMapLocationConsent(userId: string) {
+  return AsyncStorage.removeItem(consentStorageKey(userId));
+}
+
 function getLocationErrorMessage(error: unknown) {
   if (error instanceof Error && error.message) {
     return `Could not get your location: ${error.message}`;
@@ -45,7 +51,7 @@ export function useMapLocation(userId: string | null) {
     }
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
     const update = (next: Omit<MapLocationState, 'userId'>) => {
       if (active) setState({ userId, ...next });
@@ -61,6 +67,17 @@ export function useMapLocation(userId: string | null) {
 
     const loadLocation = async () => {
       try {
+        const locationAccessEnabled = await getLocationAccessEnabled(userId);
+        if (!active) return;
+        if (!locationAccessEnabled) {
+          update({
+            status: 'needs-consent',
+            location: null,
+            error: 'Turn on Location access in Profile Settings to open the map.',
+          });
+          return;
+        }
+
         const hasConsented = await AsyncStorage.getItem(consentStorageKey(userId));
         if (!active) return;
         if (hasConsented !== 'granted') {
@@ -105,7 +122,7 @@ export function useMapLocation(userId: string | null) {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId]));
 
   const requestLocation = useCallback(async () => {
     if (!userId) {
@@ -119,6 +136,15 @@ export function useMapLocation(userId: string | null) {
 
     setStateForUser(userId, { status: 'requesting', location: null, error: null });
     try {
+      if (!(await getLocationAccessEnabled(userId))) {
+        setStateForUser(userId, {
+          status: 'needs-consent',
+          location: null,
+          error: 'Turn on Location access in Profile Settings to open the map.',
+        });
+        return;
+      }
+
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
         setStateForUser(userId, {

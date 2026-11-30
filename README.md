@@ -92,6 +92,8 @@ The map uses `react-native-maps` with Google Maps on Android and iOS, and the Go
 
 The first time each signed-in user opens the map on a device, the app asks for foreground location permission and requires it to continue. Coordinates are used temporarily to center the map (and show the current-position marker on native devices) and are not saved; only the per-user consent marker is stored on the device. Native builds must be rebuilt after changing the location permission configuration.
 
+Profile > Settings includes device-local location privacy preferences. The Location access setting gates map use; discovery and visibility options are saved preferences only and do not enable nearby discovery. These settings are not synced to an account, and coordinates are not stored or shared.
+
 1. In Google Cloud Console, enable **Maps SDK for Android**, **Maps SDK for iOS**, and **Maps JavaScript API**.
 2. Create separate API keys and restrict them:
    - Android key: Android app restriction for `com.skillswap.app` and the SHA-1 fingerprints for each signing certificate.
