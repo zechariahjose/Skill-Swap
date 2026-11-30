@@ -1,11 +1,11 @@
 import { APIProvider, Map } from '@vis.gl/react-google-maps';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
-import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 
+const INITIAL_CENTER = { lat: 20, lng: 0 };
 const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY?.trim();
 
-export default function GoogleMapCanvas({ location }: { location: MapCoordinates }) {
+export default function GoogleMapCanvas() {
   const { colors } = useTheme();
 
   if (!apiKey) {
@@ -23,8 +23,8 @@ export default function GoogleMapCanvas({ location }: { location: MapCoordinates
     <View style={styles.container}>
       <APIProvider apiKey={apiKey}>
         <Map
-          defaultCenter={{ lat: location.latitude, lng: location.longitude }}
-          defaultZoom={12}
+          defaultCenter={INITIAL_CENTER}
+          defaultZoom={2}
           disableDefaultUI
           gestureHandling="greedy"
           style={styles.map}
