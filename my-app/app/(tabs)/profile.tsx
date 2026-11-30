@@ -584,6 +584,7 @@ export default function ProfileScreen() {
       <ProfileDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
+        userId={userProfile?.uid ?? null}
         name={name}
         bio={bio}
         location={location}

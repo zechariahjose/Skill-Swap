@@ -90,6 +90,8 @@ On the web, Google sign-in uses Firebase's popup flow. On iOS and Android, Expo 
 
 The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. It currently shows an interactive map without location permission or skill pins; skill records do not yet include coordinates.
 
+Profile > Settings includes device-local location privacy preferences. The Location access setting gates map use; discovery and visibility options are saved preferences only and do not enable nearby discovery. These settings are not synced to an account, and coordinates are not stored or shared.
+
 1. In Google Cloud Console, enable **Maps SDK for Android**, **Maps SDK for iOS**, and **Maps JavaScript API**.
 2. Create separate API keys and restrict them:
    - Android key: Android app restriction for `com.skillswap.app` and the SHA-1 fingerprints for each signing certificate.
