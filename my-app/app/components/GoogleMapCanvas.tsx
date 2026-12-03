@@ -5,6 +5,7 @@ import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 
 export default function GoogleMapCanvasFallback(_props: {
   currentLocation?: MapCoordinates | null;
+  autoCenterOnLocation?: boolean;
   sharedLocations?: SharedMapLocation[];
   showApproximateDistance?: boolean;
   onSelectLocation?: (userId: string) => void;

@@ -6,10 +6,12 @@ import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
 
 const INITIAL_CENTER = { lat: 20, lng: 0 };
+const LOCAL_ZOOM = 14;
 const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY?.trim();
 
 type GoogleMapCanvasProps = {
   currentLocation?: MapCoordinates | null;
+  autoCenterOnLocation?: boolean;
   sharedLocations?: SharedMapLocation[];
   showApproximateDistance?: boolean;
   onSelectLocation?: (userId: string) => void;
@@ -17,6 +19,7 @@ type GoogleMapCanvasProps = {
 
 export default function GoogleMapCanvas({
   currentLocation = null,
+  autoCenterOnLocation = false,
   sharedLocations = [],
   showApproximateDistance = true,
   onSelectLocation,
@@ -38,13 +41,13 @@ export default function GoogleMapCanvas({
     <View style={styles.container}>
       <APIProvider apiKey={apiKey}>
         <Map
-          key={currentLocation ? 'located' : 'world'}
+          key={`${autoCenterOnLocation ? 'active' : 'inactive'}-${currentLocation ? 'located' : 'world'}`}
           defaultCenter={
             currentLocation
               ? { lat: currentLocation.latitude, lng: currentLocation.longitude }
               : INITIAL_CENTER
           }
-          defaultZoom={currentLocation ? 12 : 2}
+          defaultZoom={currentLocation ? LOCAL_ZOOM : 2}
           disableDefaultUI
           gestureHandling="greedy"
           style={styles.map}

@@ -13,9 +13,11 @@ const INITIAL_REGION = {
   latitudeDelta: 70,
   longitudeDelta: 70,
 };
+const LOCAL_REGION_DELTA = 0.04;
 
 type GoogleMapCanvasProps = {
   currentLocation?: MapCoordinates | null;
+  autoCenterOnLocation?: boolean;
   sharedLocations?: SharedMapLocation[];
   showApproximateDistance?: boolean;
   onSelectLocation?: (userId: string) => void;
@@ -23,6 +25,7 @@ type GoogleMapCanvasProps = {
 
 export default function GoogleMapCanvas({
   currentLocation = null,
+  autoCenterOnLocation = false,
   sharedLocations = [],
   showApproximateDistance = true,
   onSelectLocation,
@@ -35,7 +38,7 @@ export default function GoogleMapCanvas({
     Constants.expoConfig?.extra?.googleMapsConfigured?.[platform] === true;
 
   useEffect(() => {
-    if (!currentLocation) {
+    if (!autoCenterOnLocation || !currentLocation) {
       centeredOnUser.current = false;
       return;
     }
@@ -45,13 +48,13 @@ export default function GoogleMapCanvas({
       mapRef.current?.animateToRegion(
         {
           ...currentLocation,
-          latitudeDelta: 0.08,
-          longitudeDelta: 0.08,
+          latitudeDelta: LOCAL_REGION_DELTA,
+          longitudeDelta: LOCAL_REGION_DELTA,
         },
         500
       );
     }
-  }, [currentLocation]);
+  }, [autoCenterOnLocation, currentLocation]);
 
   if (!mapsConfigured) {
     return (
@@ -66,13 +69,17 @@ export default function GoogleMapCanvas({
 
   return (
     <MapView
-      key={currentLocation ? 'located' : 'world'}
+      key={`${autoCenterOnLocation ? 'active' : 'inactive'}-${currentLocation ? 'located' : 'world'}`}
       ref={mapRef}
       style={StyleSheet.absoluteFill}
       provider={PROVIDER_GOOGLE}
       initialRegion={
-        currentLocation
-          ? { ...currentLocation, latitudeDelta: 0.08, longitudeDelta: 0.08 }
+        currentLocation && autoCenterOnLocation
+          ? {
+              ...currentLocation,
+              latitudeDelta: LOCAL_REGION_DELTA,
+              longitudeDelta: LOCAL_REGION_DELTA,
+            }
           : INITIAL_REGION
       }
       showsCompass

@@ -167,6 +167,7 @@ export default function MapScreen() {
     <View style={[styles.screen, { backgroundColor: '#EEECE6' }]}>
       <GoogleMapCanvas
         currentLocation={mapLocation.location}
+        autoCenterOnLocation={mapIsActive}
         sharedLocations={mapSharing.locations}
         showApproximateDistance={locationPrivacy.preferences.showApproximateDistance}
         onSelectLocation={(mapUserId) => {
