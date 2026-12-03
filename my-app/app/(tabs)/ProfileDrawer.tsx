@@ -287,7 +287,10 @@ export default function ProfileDrawer({
 
   const changeLocationAccess = async (enabled: boolean) => {
     if (!enabled) {
-      const saved = await locationPrivacy.updatePreferences({ locationAccessEnabled: false });
+      const saved = await locationPrivacy.updatePreferences({
+        locationAccessEnabled: false,
+        showMeOnMap: false,
+      });
       if (!saved) return;
 
       if (userId) {
@@ -642,13 +645,13 @@ export default function ProfileDrawer({
                 </Text>
               )}
               <Text style={[styles.locationPrivacyNote, { color: colors.muted }]}>
-                These preferences are saved on this device. Nearby discovery is not active yet; Skill Swap does not store your coordinates or share them with other members.
+                Location sharing is off until you enable “Show me on the map.” When enabled, Skill Swap shares an approximate location only while the map is open.
               </Text>
 
               <View style={[styles.locationSettingsCard, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
                 <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Location data</Text>
                 <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>
-                  Your location is used temporarily to center the map and is not saved to your Skill Swap account.
+                  Your precise device location centers your map. Only an approximate location is shared when “Show me on the map” is enabled.
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"

@@ -13,6 +13,7 @@ import {
   serverTimestamp,
   onSnapshot,
   Timestamp,
+  runTransaction,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './config';
 import { updateDemoProfile } from './auth';
@@ -124,33 +125,55 @@ export async function rateUser(
   stars: number
 ): Promise<void> {
   if (!isFirebaseConfigured || !db) return;
-
-  // Guard: check if this user already rated this swap
-  const swapRef = doc(db, 'swap_requests', swapRequestId);
-  const swapSnap = await getDoc(swapRef);
-  if (swapSnap.exists() && swapSnap.data()[`ratedBy_${raterUserId}`] === true) {
-    return; // already rated, do nothing
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+    throw new Error('A rating must be a whole number from 1 to 5.');
   }
 
+  const swapRef = doc(db, 'swap_requests', swapRequestId);
   const userRef = doc(db, 'users', ratedUserId);
-  const userSnap = await getDoc(userRef);
-  if (!userSnap.exists()) return;
+  const ratedField = `ratedBy_${raterUserId}`;
+  const starsField = `rating_${raterUserId}`;
 
-  const data = userSnap.data() as User & { ratingCount?: number };
-  const prevRating = data.rating ?? 0;
-  const prevCount = data.ratingCount ?? 0;
-  const newCount = prevCount + 1;
-  const newRating = (prevRating * prevCount + stars) / newCount;
+  await runTransaction(db, async (transaction) => {
+    const [swapSnapshot, userSnapshot] = await Promise.all([
+      transaction.get(swapRef),
+      transaction.get(userRef),
+    ]);
+    if (!swapSnapshot.exists() || !userSnapshot.exists()) {
+      throw new Error('The completed swap or member profile could not be found.');
+    }
 
-  await updateDoc(userRef, {
-    rating: Math.round(newRating * 10) / 10,
-    ratingCount: newCount,
-    totalSwaps: (data.totalSwaps ?? 0) + 1,
-  });
+    const swap = swapSnapshot.data();
+    if (
+      swap.status !== 'completed' ||
+      ![swap.fromUserId, swap.toUserId].includes(raterUserId) ||
+      ![swap.fromUserId, swap.toUserId].includes(ratedUserId) ||
+      raterUserId === ratedUserId
+    ) {
+      throw new Error('Only the other member in a completed swap can be rated.');
+    }
+    if (swap[ratedField] === true) return;
 
-  // Mark the swap as rated by the rater (not the person being rated)
-  await updateDoc(swapRef, {
-    [`ratedBy_${raterUserId}`]: true,
+    const profile = userSnapshot.data() as User & {
+      ratingCount?: number;
+      totalSwaps?: number;
+    };
+    const previousRating = profile.rating ?? 0;
+    const previousCount = profile.ratingCount ?? 0;
+    const nextCount = previousCount + 1;
+    const nextRating = (previousRating * previousCount + stars) / nextCount;
+
+    transaction.update(userRef, {
+      rating: Math.round(nextRating * 10) / 10,
+      ratingCount: nextCount,
+      totalSwaps: (profile.totalSwaps ?? 0) + 1,
+      lastRatingSwapRequestId: swapRequestId,
+      lastRatingStars: stars,
+    });
+    transaction.update(swapRef, {
+      [ratedField]: true,
+      [starsField]: stars,
+    });
   });
 }
 
@@ -462,6 +485,33 @@ export async function getUserConnections(
   ];
 
   return { connections, pendingRequests };
+}
+
+export async function getUserConnectionRecords(userId: string): Promise<UserConnection[]> {
+  if (!isFirebaseConfigured || !db) {
+    return [];
+  }
+
+  const outgoingQuery = query(
+    collection(db, 'connections'),
+    where('fromUserId', '==', userId)
+  );
+  const incomingQuery = query(
+    collection(db, 'connections'),
+    where('toUserId', '==', userId)
+  );
+  const [outgoingSnapshot, incomingSnapshot] = await Promise.all([
+    getDocs(outgoingQuery),
+    getDocs(incomingQuery),
+  ]);
+  return [
+    ...outgoingSnapshot.docs.map(
+      (connection) => ({ id: connection.id, ...convertTimestamps(connection.data()) } as UserConnection)
+    ),
+    ...incomingSnapshot.docs.map(
+      (connection) => ({ id: connection.id, ...convertTimestamps(connection.data()) } as UserConnection)
+    ),
+  ];
 }
 
 export async function getConnectionBetweenUsers(

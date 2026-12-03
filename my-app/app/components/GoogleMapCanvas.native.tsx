@@ -1,7 +1,11 @@
 import Constants from 'expo-constants';
-import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { useEffect, useRef } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
+import type { SharedMapLocation } from '../../src/types';
+import type { MapCoordinates } from '../../src/hooks/useMapLocation';
+import { getApproximateDistanceLabel } from '../../src/utils/location';
 
 const INITIAL_REGION = {
   latitude: 20,
@@ -10,11 +14,44 @@ const INITIAL_REGION = {
   longitudeDelta: 70,
 };
 
-export default function GoogleMapCanvas() {
+type GoogleMapCanvasProps = {
+  currentLocation?: MapCoordinates | null;
+  sharedLocations?: SharedMapLocation[];
+  showApproximateDistance?: boolean;
+  onSelectLocation?: (userId: string) => void;
+};
+
+export default function GoogleMapCanvas({
+  currentLocation = null,
+  sharedLocations = [],
+  showApproximateDistance = true,
+  onSelectLocation,
+}: GoogleMapCanvasProps) {
   const { colors } = useTheme();
+  const mapRef = useRef<MapView | null>(null);
+  const centeredOnUser = useRef(false);
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';
   const mapsConfigured =
     Constants.expoConfig?.extra?.googleMapsConfigured?.[platform] === true;
+
+  useEffect(() => {
+    if (!currentLocation) {
+      centeredOnUser.current = false;
+      return;
+    }
+
+    if (!centeredOnUser.current) {
+      centeredOnUser.current = true;
+      mapRef.current?.animateToRegion(
+        {
+          ...currentLocation,
+          latitudeDelta: 0.08,
+          longitudeDelta: 0.08,
+        },
+        500
+      );
+    }
+  }, [currentLocation]);
 
   if (!mapsConfigured) {
     return (
@@ -29,14 +66,42 @@ export default function GoogleMapCanvas() {
 
   return (
     <MapView
+      key={currentLocation ? 'located' : 'world'}
+      ref={mapRef}
       style={StyleSheet.absoluteFill}
       provider={PROVIDER_GOOGLE}
-      initialRegion={INITIAL_REGION}
+      initialRegion={
+        currentLocation
+          ? { ...currentLocation, latitudeDelta: 0.08, longitudeDelta: 0.08 }
+          : INITIAL_REGION
+      }
       showsCompass
       showsScale
       toolbarEnabled
       accessibilityLabel="Interactive Google map"
-    />
+    >
+      {currentLocation && (
+        <Marker
+          coordinate={currentLocation}
+          title="You"
+          description="Your precise location stays on this device."
+          pinColor={colors.accent}
+        />
+      )}
+      {sharedLocations.map((location) => (
+        <Marker
+          key={location.uid}
+          coordinate={{ latitude: location.latitude, longitude: location.longitude }}
+          title={location.name}
+          description={
+            showApproximateDistance && currentLocation
+              ? `Approximate location · ${getApproximateDistanceLabel(currentLocation, location)} away`
+              : 'Approximate location'
+          }
+          onPress={() => onSelectLocation?.(location.uid)}
+        />
+      ))}
+    </MapView>
   );
 }
 

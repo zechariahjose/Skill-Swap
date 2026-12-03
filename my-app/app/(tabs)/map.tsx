@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  AppState,
+  ActivityIndicator,
   Alert,
   FlatList,
   ScrollView,
@@ -19,17 +22,40 @@ import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import { createSwapRequest, getSkillsByUser } from '../../src/firebase/firestore';
+import { useLocationPrivacySettings } from '../../src/hooks/useLocationPrivacySettings';
+import { useMapLocation } from '../../src/hooks/useMapLocation';
+import { useMapLocationSharing } from '../../src/hooks/useMapLocationSharing';
 import { useSkills } from '../../src/hooks/useSkills';
 import { CATEGORIES, Category, Skill } from '../../src/types';
+import { getApproximateDistanceLabel } from '../../src/utils/location';
 
 export default function MapScreen() {
   const { skills } = useSkills();
   const { userProfile } = useAuthContext();
+  const userId = userProfile?.uid ?? null;
+  const isFocused = useIsFocused();
+  const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const mapIsActive = isFocused && appIsActive;
+  const locationPrivacy = useLocationPrivacySettings(userId, true);
+  const mapLocation = useMapLocation(
+    userId,
+    locationPrivacy.preferences.locationAccessEnabled,
+    mapIsActive
+  );
+  const mapSharing = useMapLocationSharing({
+    userId,
+    userProfile,
+    location: mapLocation.location,
+    preferences: locationPrivacy.preferences,
+    preferencesLoading: locationPrivacy.loading,
+    focused: mapIsActive,
+  });
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
   const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
+  const [selectedMapUserId, setSelectedMapUserId] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
   const [swapSelection, setSwapSelection] = useState<{
     requestedSkill: Skill;
@@ -38,6 +64,14 @@ export default function MapScreen() {
 
   const styles = getStyles(colors);
   const panelBottom = insets.bottom + 140;
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      setAppIsActive(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
+
   const filteredSkills = useMemo(() => {
     const query = search.trim().toLowerCase();
     return skills.filter((skill) => {
@@ -48,10 +82,33 @@ export default function MapScreen() {
   }, [search, selectedCategory, skills, userProfile?.uid]);
 
   const selectedSkill = filteredSkills.find((skill) => skill.id === selectedSkillId) ?? null;
+  const selectedMapUser = mapSharing.locations.find(
+    (location) => location.uid === selectedMapUserId
+  ) ?? null;
+  const selectedMapUserDistance =
+    selectedMapUser &&
+    mapLocation.location &&
+    locationPrivacy.preferences.showApproximateDistance
+      ? getApproximateDistanceLabel(mapLocation.location, selectedMapUser)
+      : null;
+  const sharingStatus = locationPrivacy.loading
+    ? 'Checking your location-sharing preferences.'
+    : !locationPrivacy.preferences.locationAccessEnabled
+      ? 'Location access is off. Enable it in Profile Settings to center the map.'
+      : locationPrivacy.preferences.pauseDiscovery
+        ? 'Location discovery is paused.'
+        : locationPrivacy.preferences.visibility === 'Only me'
+          ? 'Your location visibility is set to Only me.'
+          : !locationPrivacy.preferences.showMeOnMap
+            ? 'Sharing is off. Turn on Show me on the map in Profile Settings to share an approximate pin.'
+            : mapLocation.location
+              ? 'Your approximate location is shared only while the map is open.'
+              : 'Allow location access to center the map and share an approximate pin.';
 
   const selectCategory = (category: Category | 'All') => {
     setSelectedCategory(category);
     setSelectedSkillId(null);
+    setSelectedMapUserId(null);
   };
 
   const submitSwapRequest = async (requestedSkill: Skill, offeredSkill: Skill) => {
@@ -109,7 +166,16 @@ export default function MapScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: '#EEECE6' }]}>
-      <GoogleMapCanvas />
+      <GoogleMapCanvas
+        currentLocation={mapLocation.location}
+        sharedLocations={mapSharing.locations}
+        showApproximateDistance={locationPrivacy.preferences.showApproximateDistance}
+        onSelectLocation={(mapUserId) => {
+          setSelectedMapUserId(mapUserId);
+          setSelectedSkillId(null);
+          setShowList(false);
+        }}
+      />
 
       <View style={[styles.content, { paddingTop: insets.top + 10 }]}>
         <View style={styles.topRow}>
@@ -140,6 +206,7 @@ export default function MapScreen() {
             onChangeText={(value) => {
               setSearch(value);
               setSelectedSkillId(null);
+              setSelectedMapUserId(null);
             }}
             placeholder="Search skills nearby..."
             placeholderTextColor={colors.muted}
@@ -179,6 +246,9 @@ export default function MapScreen() {
             );
           }}
         />
+        {mapSharing.error && (
+          <Text style={styles.locationError}>{mapSharing.error}</Text>
+        )}
       </View>
 
       <View style={[styles.mapTools, { top: insets.top + 250 }]}>
@@ -190,6 +260,20 @@ export default function MapScreen() {
           activeOpacity={0.75}
         >
           <Ionicons name={showList ? 'map-outline' : 'menu'} size={21} color={colors.ink} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Center map on my location"
+          onPress={() => void mapLocation.requestLocation()}
+          disabled={mapLocation.status === 'requesting'}
+          style={[styles.mapTool, styles.locationTool]}
+          activeOpacity={0.75}
+        >
+          {mapLocation.status === 'requesting' ? (
+            <ActivityIndicator size="small" color={colors.ink} />
+          ) : (
+            <Ionicons name="locate" size={20} color={colors.ink} />
+          )}
         </TouchableOpacity>
       </View>
 
@@ -225,6 +309,30 @@ export default function MapScreen() {
               <Text style={styles.emptyText}>No skills match your search yet.</Text>
             )}
           </ScrollView>
+        </View>
+      ) : selectedMapUser ? (
+        <View style={[styles.skillPanel, { bottom: panelBottom }]}>
+          <View style={styles.profileRow}>
+            <Avatar initials={selectedMapUser.initials} size={52} />
+            <View style={styles.profileDetails}>
+              <Text style={styles.userName} numberOfLines={1}>{selectedMapUser.name}</Text>
+              <Text style={styles.locationText}>
+                Approximate location
+                {selectedMapUserDistance ? ` · ${selectedMapUserDistance} away` : ''}
+                {' · recently active'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setSelectedMapUserId(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Close member location"
+            >
+              <Ionicons name="close" size={20} color={colors.muted} />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.skillDescription}>
+            This member chose to share an approximate location while using the map.
+          </Text>
         </View>
       ) : selectedSkill ? (
         <View style={[styles.skillPanel, { bottom: panelBottom }]}>
@@ -263,8 +371,27 @@ export default function MapScreen() {
         <View style={[styles.emptyPanel, { bottom: panelBottom }]}>
           <Text style={styles.emptyTitle}>Explore the map</Text>
           <Text style={styles.emptyText}>
-            Skill locations will appear here when members choose to share them.
+            {sharingStatus}
           </Text>
+          {mapLocation.error && (
+            <Text style={styles.locationError}>{mapLocation.error}</Text>
+          )}
+          {(mapLocation.status === 'needs-consent' || mapLocation.status === 'denied') &&
+          locationPrivacy.preferences.locationAccessEnabled ? (
+            <TouchableOpacity
+              onPress={() => void mapLocation.requestLocation()}
+              style={styles.locationButton}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="locate" size={16} color="#FFFFFF" />
+              <Text style={styles.locationButtonText}>Use my location</Text>
+            </TouchableOpacity>
+          ) : null}
+          {mapSharing.locations.length === 0 && (
+            <Text style={styles.emptyText}>
+              No members are currently sharing a location visible to you.
+            </Text>
+          )}
         </View>
       )}
       <SwapSkillPicker
@@ -410,6 +537,30 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       shadowOpacity: 0.12,
       shadowRadius: 6,
       elevation: 4,
+    },
+    locationTool: { marginTop: 10 },
+    locationError: {
+      marginTop: 7,
+      color: colors.statusRed,
+      fontFamily: 'Nunito_600SemiBold',
+      fontSize: 12,
+    },
+    locationButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      alignSelf: 'flex-start',
+      marginTop: 12,
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+      borderRadius: Theme.borderRadius.full,
+      backgroundColor: colors.ink,
+    },
+    locationButtonText: {
+      color: '#FFFFFF',
+      fontFamily: 'Nunito_700Bold',
+      fontSize: 12,
     },
     skillPanel: {
       position: 'absolute',

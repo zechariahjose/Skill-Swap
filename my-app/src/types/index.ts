@@ -52,6 +52,16 @@ export interface UserConnection {
   status: 'pending' | 'accepted' | 'declined';
   createdAt: Date;
 }
+
+export interface SharedMapLocation {
+  uid: string;
+  name: string;
+  initials: string;
+  avatar: string | null;
+  latitude: number;
+  longitude: number;
+  updatedAt: Date;
+}
  
 export interface Skill {
   id: string;
