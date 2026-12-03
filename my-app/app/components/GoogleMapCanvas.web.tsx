@@ -1,11 +1,26 @@
-import { APIProvider, Map } from '@vis.gl/react-google-maps';
+import { APIProvider, Map, Marker } from '@vis.gl/react-google-maps';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
+import type { SharedMapLocation } from '../../src/types';
+import type { MapCoordinates } from '../../src/hooks/useMapLocation';
+import { getApproximateDistanceLabel } from '../../src/utils/location';
 
 const INITIAL_CENTER = { lat: 20, lng: 0 };
 const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY?.trim();
 
-export default function GoogleMapCanvas() {
+type GoogleMapCanvasProps = {
+  currentLocation?: MapCoordinates | null;
+  sharedLocations?: SharedMapLocation[];
+  showApproximateDistance?: boolean;
+  onSelectLocation?: (userId: string) => void;
+};
+
+export default function GoogleMapCanvas({
+  currentLocation = null,
+  sharedLocations = [],
+  showApproximateDistance = true,
+  onSelectLocation,
+}: GoogleMapCanvasProps) {
   const { colors } = useTheme();
 
   if (!apiKey) {
@@ -23,13 +38,39 @@ export default function GoogleMapCanvas() {
     <View style={styles.container}>
       <APIProvider apiKey={apiKey}>
         <Map
-          defaultCenter={INITIAL_CENTER}
-          defaultZoom={2}
+          key={currentLocation ? 'located' : 'world'}
+          defaultCenter={
+            currentLocation
+              ? { lat: currentLocation.latitude, lng: currentLocation.longitude }
+              : INITIAL_CENTER
+          }
+          defaultZoom={currentLocation ? 12 : 2}
           disableDefaultUI
           gestureHandling="greedy"
           style={styles.map}
           aria-label="Interactive Google map"
-        />
+        >
+          {currentLocation && (
+            <Marker
+              position={{ lat: currentLocation.latitude, lng: currentLocation.longitude }}
+              title="You — visible only to you"
+              label="You"
+            />
+          )}
+          {sharedLocations.map((location) => (
+            <Marker
+              key={location.uid}
+              position={{ lat: location.latitude, lng: location.longitude }}
+              title={`${location.name} — approximate location${
+                showApproximateDistance && currentLocation
+                  ? `, ${getApproximateDistanceLabel(currentLocation, location)} away`
+                  : ''
+              }`}
+              label={location.initials}
+              onClick={() => onSelectLocation?.(location.uid)}
+            />
+          ))}
+        </Map>
       </APIProvider>
     </View>
   );

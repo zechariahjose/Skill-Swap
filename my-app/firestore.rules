@@ -1,0 +1,209 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.granted == true;
+    }
+
+    function isValidMapLocation(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'initials', 'avatar', 'latitude', 'longitude', 'active', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'initials', 'avatar', 'latitude', 'longitude', 'active', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.name is string
+        && data.name.size() <= 80
+        && data.initials is string
+        && data.initials.size() <= 4
+        && (data.avatar == null || data.avatar is string)
+        && data.latitude is number
+        && data.latitude >= -90
+        && data.latitude <= 90
+        && data.longitude is number
+        && data.longitude >= -180
+        && data.longitude <= 180
+        && data.active == true
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRatingUpdate(userId) {
+      let swapId = request.resource.data.get('lastRatingSwapRequestId', '');
+      let swapPath = /databases/$(database)/documents/swap_requests/$(swapId);
+      let ratedField = 'ratedBy_' + request.auth.uid;
+      let starsField = 'rating_' + request.auth.uid;
+      return signedIn()
+        && request.auth.uid != userId
+        && swapId is string
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'rating', 'ratingCount', 'totalSwaps', 'lastRatingSwapRequestId', 'lastRatingStars'
+        ])
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.ratingCount == resource.data.get('ratingCount', 0) + 1
+        && request.resource.data.totalSwaps == resource.data.get('totalSwaps', 0) + 1
+        && request.resource.data.lastRatingStars is number
+        && request.resource.data.lastRatingStars >= 1
+        && request.resource.data.lastRatingStars <= 5
+        && exists(swapPath)
+        && existsAfter(swapPath)
+        && get(swapPath).data.status == 'completed'
+        && request.auth.uid in [
+          get(swapPath).data.fromUserId,
+          get(swapPath).data.toUserId
+        ]
+        && userId in [
+          get(swapPath).data.fromUserId,
+          get(swapPath).data.toUserId
+        ]
+        && get(swapPath).data.get(ratedField, false) != true
+        && getAfter(swapPath).data.get(ratedField, false) == true
+        && getAfter(swapPath).data.get(starsField, 0) == request.resource.data.lastRatingStars;
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId;
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.uid == userId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'rating', 'ratingCount', 'totalSwaps', 'lastRatingSwapRequestId', 'lastRatingStars'
+          ])
+        )
+        || isValidRatingUpdate(userId);
+      allow delete: if signedIn() && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /skills/{skillId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == request.auth.uid
+        );
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /swap_requests/{swapId} {
+      function canUpdateSwapStatus() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return signedIn()
+          && request.auth.uid in [resource.data.fromUserId, resource.data.toUserId]
+          && changed.hasOnly(['status', 'updatedAt'])
+          && (
+            (
+              resource.data.status == 'pending'
+              && resource.data.toUserId == request.auth.uid
+              && request.resource.data.status in ['accepted', 'rejected']
+            )
+            || (
+              resource.data.status == 'accepted'
+              && request.resource.data.status == 'completed'
+            )
+          );
+      }
+
+      function canRateSwap() {
+        let ratedField = 'ratedBy_' + request.auth.uid;
+        let starsField = 'rating_' + request.auth.uid;
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return signedIn()
+          && resource.data.status == 'completed'
+          && request.auth.uid in [resource.data.fromUserId, resource.data.toUserId]
+          && changed.hasOnly([ratedField, starsField])
+          && resource.data.get(ratedField, false) != true
+          && request.resource.data.get(ratedField, false) == true
+          && request.resource.data.get(starsField, 0) is number
+          && request.resource.data.get(starsField, 0) >= 1
+          && request.resource.data.get(starsField, 0) <= 5;
+      }
+
+      allow read: if isAdmin()
+        || (
+          signedIn()
+          && request.auth.uid in [resource.data.fromUserId, resource.data.toUserId]
+        );
+      allow create: if signedIn()
+        && request.resource.data.fromUserId == request.auth.uid
+        && request.resource.data.toUserId != request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin() || canUpdateSwapStatus() || canRateSwap();
+      allow delete: if isAdmin();
+    }
+
+    match /connections/{connectionId} {
+      allow read: if isAdmin()
+        || (
+          signedIn()
+          && request.auth.uid in [resource.data.fromUserId, resource.data.toUserId]
+        );
+      allow create: if signedIn()
+        && request.resource.data.fromUserId == request.auth.uid
+        && request.resource.data.toUserId != request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && resource.data.toUserId == request.auth.uid
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['accepted', 'declined']
+          && request.resource.data.fromUserId == resource.data.fromUserId
+          && request.resource.data.toUserId == resource.data.toUserId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+      allow delete: if isAdmin();
+
+      match /map_locations/{userId} {
+        function parentConnection() {
+          return get(/databases/$(database)/documents/connections/$(connectionId)).data;
+        }
+
+        function isParticipant() {
+          return signedIn()
+            && exists(/databases/$(database)/documents/connections/$(connectionId))
+            && request.auth.uid in [parentConnection().fromUserId, parentConnection().toUserId];
+        }
+
+        allow read: if isParticipant() && parentConnection().status == 'accepted';
+        allow create, update: if isParticipant()
+          && parentConnection().status == 'accepted'
+          && request.auth.uid == userId
+          && isValidMapLocation(request.resource.data, userId);
+        allow delete: if isParticipant() && request.auth.uid == userId;
+      }
+    }
+
+    match /map_locations_public/{userId} {
+      allow read: if signedIn() && resource.data.active == true;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && isValidMapLocation(request.resource.data, userId);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /notification_state/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /admins/{userId} {
+      allow get: if signedIn() && request.auth.uid == userId;
+    }
+  }
+}

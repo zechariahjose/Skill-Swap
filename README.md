@@ -62,9 +62,19 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead. Fill in the Fi
 
 During development, the app falls back to in-memory demo behavior when Firebase configuration is absent. Google sign-in requires valid Firebase configuration and will not work in demo mode.
 
+The app's scoped Firestore rules are in [`my-app/firestore.rules`](./my-app/firestore.rules), with CLI configuration in [`my-app/firebase.json`](./my-app/firebase.json). Replace any broad test rule (especially a catch-all `allow read, write`) with these rules; Firestore combines matching allow clauses, so adding scoped rules without removing a broad allow does not secure the data. From `my-app`, sign in to Firebase CLI and deploy to your project:
+
+```bash
+npx firebase-tools deploy --only firestore:rules --project <your-firebase-project-id>
+```
+
+The rules allow signed-in access to app data according to ownership/participants and restrict map-location reads to signed-in users who are eligible to see them. Review the rules against any additional collections you may have added before deploying.
+
 Accounts created with Google must sign in with **Continue with Google**; entering a Google password in the email/password form will not authenticate that account. The email/password form is for accounts created with that sign-in method.
 
 Demo behavior is development-only. Production builds fail at startup if any required `EXPO_PUBLIC_FIREBASE_*` value is missing, rather than silently accepting in-memory accounts.
+
+Map sharing is opt-in: **Show me on the map** defaults off. When enabled, the app publishes a rounded, approximate location only while the map screen is open, and removes it when sharing stops. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control who can read the location. Other users' pins expire from the map after 15 minutes without an update.
 
 ## Google Sign-In Setup
 

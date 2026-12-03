@@ -40,8 +40,13 @@ function getLocationErrorMessage(error: unknown) {
   return 'Could not get your location. Check that location services are available, then try again.';
 }
 
-export function useMapLocation(userId: string | null) {
+export function useMapLocation(
+  userId: string | null,
+  locationAccessEnabled = true,
+  screenIsActive = true
+) {
   const [state, setState] = useState<MapLocationState>(initialState);
+  const [consentRevision, setConsentRevision] = useState(0);
   const currentUserId = useRef(userId);
   currentUserId.current = userId;
 
@@ -53,6 +58,7 @@ export function useMapLocation(userId: string | null) {
 
   useFocusEffect(useCallback(() => {
     let active = true;
+    let refreshTimer: ReturnType<typeof setInterval> | null = null;
     const update = (next: Omit<MapLocationState, 'userId'>) => {
       if (active) setState({ userId, ...next });
     };
@@ -65,11 +71,29 @@ export function useMapLocation(userId: string | null) {
       };
     }
 
+    if (!screenIsActive) {
+      update({ status: 'loading', location: null, error: null });
+      return () => {
+        active = false;
+      };
+    }
+
+    if (!locationAccessEnabled) {
+      update({
+        status: 'needs-consent',
+        location: null,
+        error: 'Turn on Location access in Profile Settings to use your location.',
+      });
+      return () => {
+        active = false;
+      };
+    }
+
     const loadLocation = async () => {
       try {
-        const locationAccessEnabled = await getLocationAccessEnabled(userId);
+        const accessIsEnabled = await getLocationAccessEnabled(userId);
         if (!active) return;
-        if (!locationAccessEnabled) {
+        if (!accessIsEnabled) {
           update({
             status: 'needs-consent',
             location: null,
@@ -96,18 +120,33 @@ export function useMapLocation(userId: string | null) {
           return;
         }
 
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        if (!active) return;
-        update({
-          status: 'ready',
-          location: {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          },
-          error: null,
-        });
+        const refreshLocation = async () => {
+          try {
+            const position = await Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            });
+            if (!active) return;
+            update({
+              status: 'ready',
+              location: {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+              },
+              error: null,
+            });
+          } catch (error) {
+            update({
+              status: 'error',
+              location: null,
+              error: getLocationErrorMessage(error),
+            });
+          }
+        };
+
+        await refreshLocation();
+        if (active) {
+          refreshTimer = setInterval(() => void refreshLocation(), 60_000);
+        }
       } catch (error) {
         update({
           status: 'error',
@@ -121,8 +160,9 @@ export function useMapLocation(userId: string | null) {
 
     return () => {
       active = false;
+      if (refreshTimer) clearInterval(refreshTimer);
     };
-  }, [userId]));
+  }, [consentRevision, locationAccessEnabled, screenIsActive, userId]));
 
   const requestLocation = useCallback(async () => {
     if (!userId) {
@@ -169,6 +209,7 @@ export function useMapLocation(userId: string | null) {
         },
         error: null,
       });
+      setConsentRevision((revision) => revision + 1);
     } catch (error) {
       setStateForUser(userId, {
         status: 'error',

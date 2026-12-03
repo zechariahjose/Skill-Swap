@@ -6,6 +6,7 @@ export type LocationVisibility = 'Everyone' | 'Connections' | 'Only me';
 export type LocationPrivacyPreferences = {
   locationAccessEnabled: boolean;
   showMeOnMap: boolean;
+  shareLocationConsent: boolean;
   showApproximateDistance: boolean;
   visibility: LocationVisibility;
   pauseDiscovery: boolean;
@@ -13,7 +14,8 @@ export type LocationPrivacyPreferences = {
 
 const defaultPreferences: LocationPrivacyPreferences = {
   locationAccessEnabled: true,
-  showMeOnMap: true,
+  showMeOnMap: false,
+  shareLocationConsent: false,
   showApproximateDistance: true,
   visibility: 'Everyone',
   pauseDiscovery: false,
@@ -54,6 +56,8 @@ function parsePreferences(value: string): LocationPrivacyPreferences {
     (candidate.locationAccessEnabled !== undefined &&
       typeof candidate.locationAccessEnabled !== 'boolean') ||
     typeof candidate.showMeOnMap !== 'boolean' ||
+    (candidate.shareLocationConsent !== undefined &&
+      typeof candidate.shareLocationConsent !== 'boolean') ||
     typeof candidate.showApproximateDistance !== 'boolean' ||
     typeof candidate.pauseDiscovery !== 'boolean' ||
     !isLocationVisibility(candidate.visibility)
@@ -63,7 +67,9 @@ function parsePreferences(value: string): LocationPrivacyPreferences {
 
   return {
     locationAccessEnabled: candidate.locationAccessEnabled !== false,
-    showMeOnMap: candidate.showMeOnMap,
+    showMeOnMap:
+      candidate.shareLocationConsent === true && candidate.showMeOnMap === true,
+    shareLocationConsent: candidate.shareLocationConsent === true,
     showApproximateDistance: candidate.showApproximateDistance,
     visibility: candidate.visibility,
     pauseDiscovery: candidate.pauseDiscovery,
@@ -138,7 +144,11 @@ export function useLocationPrivacySettings(userId: string | null, enabled: boole
     if (!enabled || !userId || state.userId !== userId || state.loading || state.saving) return false;
 
     const previous = state.preferences;
-    const next = { ...previous, ...changes };
+    const next = {
+      ...previous,
+      ...changes,
+      ...(changes.showMeOnMap === true ? { shareLocationConsent: true } : {}),
+    };
     setState({ ...state, preferences: next, saving: true, error: null });
     try {
       await AsyncStorage.setItem(storageKey(userId), JSON.stringify(next));

@@ -1,7 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
+import type { SharedMapLocation } from '../../src/types';
+import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 
-export default function GoogleMapCanvasFallback() {
+export default function GoogleMapCanvasFallback(_props: {
+  currentLocation?: MapCoordinates | null;
+  sharedLocations?: SharedMapLocation[];
+  showApproximateDistance?: boolean;
+  onSelectLocation?: (userId: string) => void;
+}) {
   const { colors } = useTheme();
 
   return (

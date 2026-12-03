@@ -13,6 +13,13 @@ export default ({ config }: ConfigContext) => {
     plugins: [
       ...(config.plugins ?? []),
       [
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Allow Skill Swap to find your position and share an approximate map location only when you choose.',
+        },
+      ],
+      [
         'react-native-maps',
         {
           ...(androidApiKey ? { androidGoogleMapsApiKey: androidApiKey } : {}),
