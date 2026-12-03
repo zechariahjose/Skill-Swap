@@ -102,7 +102,7 @@ On the web, Google sign-in uses Firebase's popup flow. On iOS and Android, Expo 
 
 ## Google Maps Setup
 
-The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. When the map is open and the user's location is available, it automatically centers and zooms to a neighborhood-scale view. Opted-in users appear as approximate member markers according to their visibility settings. Skill records do not yet include coordinates, so they are not plotted on the map.
+The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. By default, browsing without sharing opens around Cebu City. When the user opts in and their location is available, the map centers and zooms to a neighborhood-scale view. Other opted-in members appear as approximate markers according to their visibility settings. Skill records do not yet include coordinates, so they are not plotted on the map.
 
 Profile > Settings includes device-local location privacy preferences. Location access enables local positioning; sharing requires explicit consent and **Show me on the map**. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control which shared member markers are visible. These settings are not synced to an account.
 

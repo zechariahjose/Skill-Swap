@@ -13,6 +13,28 @@ type MapLocationSharingInput = {
   focused: boolean;
 };
 
+export function canShareMapLocation({
+  userId,
+  userProfile,
+  location,
+  preferences,
+  preferencesLoading,
+  focused,
+}: MapLocationSharingInput) {
+  return (
+    focused &&
+    !preferencesLoading &&
+    preferences.locationAccessEnabled &&
+    preferences.showMeOnMap &&
+    preferences.shareLocationConsent &&
+    !preferences.pauseDiscovery &&
+    preferences.visibility !== 'Only me' &&
+    userId !== null &&
+    userProfile?.uid === userId &&
+    location !== null
+  );
+}
+
 const syncIntervalMs = 60_000;
 
 export function useMapLocationSharing({
@@ -62,17 +84,9 @@ export function useMapLocationSharing({
           const profile = current.userProfile;
           const position = current.location;
           const visibility = current.preferences.visibility;
-          const canShare =
-            !current.preferencesLoading &&
-            current.preferences.locationAccessEnabled &&
-            current.preferences.showMeOnMap &&
-            current.preferences.shareLocationConsent &&
-            !current.preferences.pauseDiscovery &&
-            visibility !== 'Only me' &&
-            profile?.uid === userId &&
-            position !== null;
+          const canShare = canShareMapLocation(current);
 
-          if (!canShare || !profile || !position) {
+          if (!canShare || !profile || !position || visibility === 'Only me') {
             if (clearedWhileHidden) return;
             clearedWhileHidden = true;
             await clearMapLocation(userId);

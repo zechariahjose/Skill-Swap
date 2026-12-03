@@ -9,10 +9,10 @@ import { getApproximateDistanceLabel } from '../../src/utils/location';
 import MapMemberMarker from './MapMemberMarker';
 
 const INITIAL_REGION = {
-  latitude: 20,
-  longitude: 0,
-  latitudeDelta: 70,
-  longitudeDelta: 70,
+  latitude: 10.3157,
+  longitude: 123.8854,
+  latitudeDelta: 0.16,
+  longitudeDelta: 0.16,
 };
 const LOCAL_REGION_DELTA = 0.04;
 

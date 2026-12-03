@@ -6,8 +6,9 @@ import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
 import MapMemberMarker from './MapMemberMarker';
 
-const INITIAL_CENTER = { lat: 20, lng: 0 };
+const INITIAL_CENTER = { lat: 10.3157, lng: 123.8854 };
 const LOCAL_ZOOM = 14;
+const CITY_ZOOM = 12;
 const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY?.trim();
 const mapId = process.env.EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID?.trim() || 'DEMO_MAP_ID';
 
@@ -52,7 +53,7 @@ export default function GoogleMapCanvas({
               ? { lat: currentLocation.latitude, lng: currentLocation.longitude }
               : INITIAL_CENTER
           }
-          defaultZoom={currentLocation ? LOCAL_ZOOM : 2}
+          defaultZoom={currentLocation ? LOCAL_ZOOM : CITY_ZOOM}
           disableDefaultUI
           gestureHandling="greedy"
           style={styles.map}

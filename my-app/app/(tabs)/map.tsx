@@ -23,7 +23,10 @@ import { useTheme } from '../../src/context/ThemeContext';
 import { createSwapRequest, getSkillsByUser } from '../../src/firebase/firestore';
 import { useLocationPrivacySettings } from '../../src/hooks/useLocationPrivacySettings';
 import { useMapLocation } from '../../src/hooks/useMapLocation';
-import { useMapLocationSharing } from '../../src/hooks/useMapLocationSharing';
+import {
+  canShareMapLocation,
+  useMapLocationSharing,
+} from '../../src/hooks/useMapLocationSharing';
 import { useSkills } from '../../src/hooks/useSkills';
 import { CATEGORIES, Category, Skill } from '../../src/types';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
@@ -43,14 +46,19 @@ export default function MapScreen() {
     locationPrivacy.preferences.locationAccessEnabled,
     mapIsActive
   );
-  const mapSharing = useMapLocationSharing({
+  const mapLocationSharingInput = {
     userId,
     userProfile,
     location: mapLocation.location,
     preferences: locationPrivacy.preferences,
     preferencesLoading: locationPrivacy.loading,
     focused: mapIsActive,
-  });
+  };
+  const isSharingOwnLocation = canShareMapLocation(mapLocationSharingInput);
+  const [showPrivateLocation, setShowPrivateLocation] = useState(false);
+  const locationForMap =
+    isSharingOwnLocation || showPrivateLocation ? mapLocation.location : null;
+  const mapSharing = useMapLocationSharing(mapLocationSharingInput);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
   const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
@@ -71,6 +79,10 @@ export default function MapScreen() {
     return () => subscription.remove();
   }, []);
 
+  useEffect(() => {
+    if (!mapIsActive) setShowPrivateLocation(false);
+  }, [mapIsActive]);
+
   const filteredSkills = useMemo(() => {
     const query = search.trim().toLowerCase();
     return skills.filter((skill) => {
@@ -86,14 +98,14 @@ export default function MapScreen() {
   ) ?? null;
   const selectedMapUserDistance =
     selectedMapUser &&
-    mapLocation.location &&
+    locationForMap &&
     locationPrivacy.preferences.showApproximateDistance
-      ? getApproximateDistanceLabel(mapLocation.location, selectedMapUser)
+      ? getApproximateDistanceLabel(locationForMap, selectedMapUser)
       : null;
   const sharingStatus = locationPrivacy.loading
     ? 'Checking your location-sharing preferences.'
     : !locationPrivacy.preferences.locationAccessEnabled
-      ? 'Location access is off. Enable it in Profile Settings to center the map.'
+      ? 'Location access is off. You can still browse the map around Cebu City.'
       : locationPrivacy.preferences.pauseDiscovery
         ? 'Location discovery is paused.'
         : locationPrivacy.preferences.visibility === 'Only me'
@@ -166,8 +178,8 @@ export default function MapScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: '#EEECE6' }]}>
       <GoogleMapCanvas
-        currentLocation={mapLocation.location}
-        autoCenterOnLocation={mapIsActive}
+        currentLocation={locationForMap}
+        autoCenterOnLocation={mapIsActive && locationForMap !== null}
         sharedLocations={mapSharing.locations}
         showApproximateDistance={locationPrivacy.preferences.showApproximateDistance}
         selectedUserId={selectedMapUserId}
@@ -265,7 +277,10 @@ export default function MapScreen() {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Center map on my location"
-          onPress={() => void mapLocation.requestLocation()}
+          onPress={() => {
+            setShowPrivateLocation(true);
+            void mapLocation.requestLocation();
+          }}
           disabled={mapLocation.status === 'requesting'}
           style={[styles.mapTool, styles.locationTool]}
           activeOpacity={0.75}
