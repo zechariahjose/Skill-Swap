@@ -104,7 +104,7 @@ On the web, Google sign-in uses Firebase's popup flow. On iOS and Android, Expo 
 
 ## Google Maps Setup
 
-The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. By default, browsing without sharing opens around Cebu City. When the user opts in and their location is available, the map centers and zooms to a neighborhood-scale view. Other opted-in members appear as approximate markers according to their visibility settings. Members with active offers get an offer marker at their live shared location or, when offline, their saved approximate service area.
+The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. By default, browsing without sharing opens around Cebu City. When the user opts in and their location is available, the map centers and zooms to a neighborhood-scale view. Other opted-in members appear as approximate markers according to their visibility settings. Members with active offers get an offer marker at their live shared location or, when offline, their saved approximate service area. Markers simplify at wider city views and reveal more detail as the map zooms in; web markers also use collision handling to reduce overlap.
 
 Profile > Settings includes device-local location privacy preferences. Location access enables local positioning; sharing requires explicit consent and **Show me on the map**. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control which shared member markers are visible. These settings are not synced to an account.
 

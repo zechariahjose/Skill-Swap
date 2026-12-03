@@ -1,16 +1,23 @@
 import { AdvancedMarker, APIProvider, Map } from '@vis.gl/react-google-maps';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
 import type { SharedMapLocation, SkillMapOfferPin } from '../../src/types';
 import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
-import MapMemberMarker from './MapMemberMarker';
+import MapMemberMarker, { type MapMarkerDensity } from './MapMemberMarker';
 
 const INITIAL_CENTER = { lat: 10.3157, lng: 123.8854 };
 const LOCAL_ZOOM = 14;
 const CITY_ZOOM = 12;
 const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY?.trim();
 const mapId = process.env.EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID?.trim() || 'DEMO_MAP_ID';
+
+function getMarkerDensity(zoom: number): MapMarkerDensity {
+  if (zoom < 11.5) return 'compact';
+  if (zoom < 14) return 'standard';
+  return 'detailed';
+}
 
 type GoogleMapCanvasProps = {
   currentLocation?: MapCoordinates | null;
@@ -42,6 +49,17 @@ export default function GoogleMapCanvas({
   onSelectOfferArea,
 }: GoogleMapCanvasProps) {
   const { colors } = useTheme();
+  const defaultZoom =
+    (currentLocation && autoCenterOnLocation) || initialMapCenter
+      ? LOCAL_ZOOM
+      : CITY_ZOOM;
+  const mapKey = `${autoCenterOnLocation ? 'active' : 'inactive'}-${currentLocation && autoCenterOnLocation ? 'located' : 'default'}-${initialMapCenter?.latitude ?? 'cebu'},${initialMapCenter?.longitude ?? 'cebu'}`;
+  const [zoomLevel, setZoomLevel] = useState(defaultZoom);
+  const markerDensity = getMarkerDensity(zoomLevel);
+
+  useEffect(() => {
+    setZoomLevel(defaultZoom);
+  }, [defaultZoom, mapKey]);
 
   if (!apiKey) {
     return (
@@ -58,7 +76,7 @@ export default function GoogleMapCanvas({
     <View style={styles.container}>
       <APIProvider apiKey={apiKey}>
         <Map
-          key={`${autoCenterOnLocation ? 'active' : 'inactive'}-${currentLocation && autoCenterOnLocation ? 'located' : 'default'}-${initialMapCenter?.latitude ?? 'cebu'},${initialMapCenter?.longitude ?? 'cebu'}`}
+          key={mapKey}
           mapId={mapId}
           defaultCenter={
             currentLocation && autoCenterOnLocation
@@ -67,11 +85,8 @@ export default function GoogleMapCanvas({
                 ? { lat: initialMapCenter.latitude, lng: initialMapCenter.longitude }
                 : INITIAL_CENTER
           }
-          defaultZoom={
-            currentLocation && autoCenterOnLocation || initialMapCenter
-              ? LOCAL_ZOOM
-              : CITY_ZOOM
-          }
+          defaultZoom={defaultZoom}
+          onZoomChanged={(event) => setZoomLevel(event.detail.zoom)}
           onClick={(event) => {
             const point = event.detail.latLng;
             if (point) {
@@ -87,7 +102,8 @@ export default function GoogleMapCanvas({
             <AdvancedMarker
               position={{ lat: currentLocation.latitude, lng: currentLocation.longitude }}
               title="Your location — visible only to you"
-              zIndex={100}
+              zIndex={0}
+              collisionBehavior="OPTIONAL_AND_HIDES_LOWER_PRIORITY"
             >
               <View style={styles.currentLocationMarker}>
                 <View style={[styles.currentLocationDot, { backgroundColor: colors.accent }]} />
@@ -105,6 +121,11 @@ export default function GoogleMapCanvas({
               }`}
               clickable
               zIndex={selectedUserId === location.uid ? 10 : 1}
+              collisionBehavior={
+                selectedUserId === location.uid
+                  ? 'REQUIRED'
+                  : 'OPTIONAL_AND_HIDES_LOWER_PRIORITY'
+              }
               onClick={() => onSelectLocation?.(location.uid)}
             >
               <MapMemberMarker
@@ -116,6 +137,7 @@ export default function GoogleMapCanvas({
                 }
                 initials={location.initials}
                 avatar={location.avatar}
+                density={markerDensity}
                 selected={selectedUserId === location.uid}
               />
             </AdvancedMarker>
@@ -127,6 +149,11 @@ export default function GoogleMapCanvas({
               title={`${pin.title} — ${pin.name}`}
               clickable
               zIndex={selectedOfferUserId === pin.uid ? 10 : 1}
+              collisionBehavior={
+                selectedOfferUserId === pin.uid
+                  ? 'REQUIRED'
+                  : 'OPTIONAL_AND_HIDES_LOWER_PRIORITY'
+              }
               onClick={() => onSelectOfferArea?.(pin.uid)}
             >
               <MapMemberMarker
@@ -134,6 +161,8 @@ export default function GoogleMapCanvas({
                 subtitle={pin.subtitle}
                 initials={pin.initials}
                 avatar={null}
+                offerCount={pin.offerCount}
+                density={markerDensity}
                 selected={selectedOfferUserId === pin.uid}
               />
             </AdvancedMarker>
@@ -146,12 +175,14 @@ export default function GoogleMapCanvas({
               }}
               title="Approximate offer area"
               zIndex={50}
+              collisionBehavior="REQUIRED"
             >
               <MapMemberMarker
                 title="Offer area"
                 subtitle="Approximate location"
                 initials="MAP"
                 avatar={null}
+                density={markerDensity}
               />
             </AdvancedMarker>
           )}

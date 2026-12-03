@@ -1,12 +1,12 @@
 import Constants from 'expo-constants';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
 import type { SharedMapLocation, SkillMapOfferPin } from '../../src/types';
 import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
-import MapMemberMarker from './MapMemberMarker';
+import MapMemberMarker, { type MapMarkerDensity } from './MapMemberMarker';
 
 const INITIAL_REGION = {
   latitude: 10.3157,
@@ -53,6 +53,17 @@ export default function GoogleMapCanvas({
     Constants.expoConfig?.extra?.googleMapsConfigured?.[platform] === true;
   const cameraLocation =
     currentLocation && autoCenterOnLocation ? currentLocation : initialMapCenter;
+  const initialMarkerDensity: MapMarkerDensity = cameraLocation ? 'detailed' : 'standard';
+  const [markerDensity, setMarkerDensity] = useState<MapMarkerDensity>(initialMarkerDensity);
+
+  useEffect(() => {
+    setMarkerDensity(initialMarkerDensity);
+  }, [
+    autoCenterOnLocation,
+    Boolean(currentLocation && autoCenterOnLocation),
+    initialMapCenter?.latitude,
+    initialMapCenter?.longitude,
+  ]);
 
   useEffect(() => {
     if (!autoCenterOnLocation || !currentLocation) {
@@ -99,6 +110,15 @@ export default function GoogleMapCanvas({
             }
           : INITIAL_REGION
       }
+      onRegionChangeComplete={(region) => {
+        setMarkerDensity(
+          region.latitudeDelta >= 0.5
+            ? 'compact'
+            : region.latitudeDelta >= 0.08
+              ? 'standard'
+              : 'detailed'
+        );
+      }}
       onPress={(event) => onChooseServiceArea?.(event.nativeEvent.coordinate)}
       showsCompass
       showsScale
@@ -111,6 +131,7 @@ export default function GoogleMapCanvas({
           title="Your location"
           description="Your precise location stays on this device."
           anchor={{ x: 0.5, y: 0.5 }}
+          zIndex={0}
         >
           <View style={styles.currentLocationMarker}>
             <View style={[styles.currentLocationDot, { backgroundColor: colors.accent }]} />
@@ -140,6 +161,7 @@ export default function GoogleMapCanvas({
             }
             initials={location.initials}
             avatar={location.avatar}
+            density={markerDensity}
             selected={selectedUserId === location.uid}
           />
         </Marker>
@@ -159,6 +181,8 @@ export default function GoogleMapCanvas({
             subtitle={pin.subtitle}
             initials={pin.initials}
             avatar={null}
+            offerCount={pin.offerCount}
+            density={markerDensity}
             selected={selectedOfferUserId === pin.uid}
           />
         </Marker>
@@ -175,6 +199,7 @@ export default function GoogleMapCanvas({
             subtitle="Approximate location"
             initials="MAP"
             avatar={null}
+            density={markerDensity}
           />
         </Marker>
       )}
