@@ -1,14 +1,21 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
-import type { SharedMapLocation } from '../../src/types';
+import type { SharedMapLocation, SkillMapOfferPin } from '../../src/types';
 import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 
 export default function GoogleMapCanvasFallback(_props: {
   currentLocation?: MapCoordinates | null;
   autoCenterOnLocation?: boolean;
+  initialMapCenter?: MapCoordinates | null;
+  serviceAreaSelection?: MapCoordinates | null;
+  onChooseServiceArea?: (coordinates: MapCoordinates) => void;
   sharedLocations?: SharedMapLocation[];
   showApproximateDistance?: boolean;
+  selectedUserId?: string | null;
   onSelectLocation?: (userId: string) => void;
+  skillOfferPins?: SkillMapOfferPin[];
+  selectedOfferUserId?: string | null;
+  onSelectOfferArea?: (userId: string) => void;
 }) {
   const { colors } = useTheme();
 

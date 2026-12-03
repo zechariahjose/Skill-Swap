@@ -22,6 +22,7 @@ import * as Location from 'expo-location';
 import { useTheme } from '../../src/context/ThemeContext';
 import { Theme } from '../../src/constants/Theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { AvailabilityStatus, PortfolioItem, PortfolioLink } from '../../src/types';
 import { resetMapLocationConsent } from '../../src/hooks/useMapLocation';
 import { useLocationPrivacySettings } from '../../src/hooks/useLocationPrivacySettings';
@@ -647,6 +648,29 @@ export default function ProfileDrawer({
               <Text style={[styles.locationPrivacyNote, { color: colors.muted }]}>
                 Location sharing is off until you enable “Show me on the map.” When enabled, Skill Swap shares an approximate location only while the map is open.
               </Text>
+
+              <View style={[styles.locationSettingsCard, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
+                <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Offers on the map</Text>
+                <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>
+                  Active offers follow your approximate shared location while you are sharing. Set a separate area here to keep offers visible when you are offline or logged out.
+                </Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => {
+                    onClose();
+                    router.push('/service-area');
+                  }}
+                  style={[styles.resetLocationButton, { borderColor: colors.border }]}
+                >
+                  <Ionicons name="map-outline" size={18} color={colors.accent} />
+                  <View style={styles.locationSettingCopy}>
+                    <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Manage offer map area</Text>
+                    <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>
+                      Set, update, or remove your persistent map area.
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
 
               <View style={[styles.locationSettingsCard, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
                 <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Location data</Text>

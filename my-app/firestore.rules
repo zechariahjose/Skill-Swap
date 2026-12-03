@@ -35,6 +35,24 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidSkillMapLocation(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'latitude', 'longitude', 'active', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'latitude', 'longitude', 'active', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.latitude is number
+        && data.latitude >= -90
+        && data.latitude <= 90
+        && data.longitude is number
+        && data.longitude >= -180
+        && data.longitude <= 180
+        && data.active == true
+        && data.updatedAt is timestamp;
+    }
+
     function isValidRatingUpdate(userId) {
       let swapId = request.resource.data.get('lastRatingSwapRequestId', '');
       let swapPath = /databases/$(database)/documents/swap_requests/$(swapId);
@@ -195,6 +213,14 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.auth.uid == userId
         && isValidMapLocation(request.resource.data, userId);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /skill_map_locations/{userId} {
+      allow read: if signedIn() && resource.data.active == true;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && isValidSkillMapLocation(request.resource.data, userId);
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 

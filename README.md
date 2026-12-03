@@ -68,13 +68,15 @@ The app's scoped Firestore rules are in [`my-app/firestore.rules`](./my-app/fire
 npx firebase-tools deploy --only firestore:rules --project <your-firebase-project-id>
 ```
 
-The rules allow signed-in access to app data according to ownership/participants and restrict map-location reads to signed-in users who are eligible to see them. Review the rules against any additional collections you may have added before deploying.
+The rules allow signed-in access to app data according to ownership/participants and restrict map-location reads to signed-in users who are eligible to see them. Persistent offer areas are readable by signed-in users and can only be created, updated, or removed by their owner. Review the rules against any additional collections you may have added before deploying.
 
 Accounts created with Google must sign in with **Continue with Google**; entering a Google password in the email/password form will not authenticate that account. The email/password form is for accounts created with that sign-in method.
 
 Demo behavior is development-only. Production builds fail at startup if any required `EXPO_PUBLIC_FIREBASE_*` value is missing, rather than silently accepting in-memory accounts.
 
-Map sharing is opt-in: **Show me on the map** defaults off. When enabled, the app publishes a rounded, approximate location only while the map screen is open, and removes it when sharing stops. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control who can read the location. Other users' pins expire from the map after 15 minutes without an update.
+Live map sharing is opt-in: **Show me on the map** defaults off. When enabled, the app publishes a rounded, approximate location only while the map screen is open, and removes it when sharing stops. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control who can read the location. Other users' live pins expire from the map after 15 minutes without an update.
+
+While sharing live location, a user's active offers appear at the same approximate location visible to that viewer. Users can separately choose an approximate offer-map area from **Profile > Settings > Manage offer map area** to keep offers visible while offline or logged out; live GPS sharing is not required for saved areas. One saved area is shared across the user's offers, and removing it hides offline offer pins without deleting the skills.
 
 ## Google Sign-In Setup
 
@@ -102,7 +104,7 @@ On the web, Google sign-in uses Firebase's popup flow. On iOS and Android, Expo 
 
 ## Google Maps Setup
 
-The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. When the map is open and the user's location is available, it automatically centers and zooms to a neighborhood-scale view. Opted-in users appear as approximate member markers according to their visibility settings. Skill records do not yet include coordinates, so they are not plotted on the map.
+The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. By default, browsing without sharing opens around Cebu City. When the user opts in and their location is available, the map centers and zooms to a neighborhood-scale view. Other opted-in members appear as approximate markers according to their visibility settings. Members with active offers get an offer marker at their live shared location or, when offline, their saved approximate service area. Markers simplify at wider city views and reveal more detail as the map zooms in; web markers also use collision handling to reduce overlap.
 
 Profile > Settings includes device-local location privacy preferences. Location access enables local positioning; sharing requires explicit consent and **Show me on the map**. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control which shared member markers are visible. These settings are not synced to an account.
 
@@ -117,9 +119,10 @@ Profile > Settings includes device-local location privacy preferences. Location 
    GOOGLE_MAPS_ANDROID_API_KEY=your-restricted-android-key
    GOOGLE_MAPS_IOS_API_KEY=your-restricted-ios-key
    EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY=your-restricted-web-key
+   EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID=your-web-map-id
    ```
 
-   The web key is necessarily included in the browser bundle; secure it with HTTP referrer and API restrictions. Native keys are also present in app binaries, so restrict them to their app identifiers.
+   The web key is necessarily included in the browser bundle; secure it with HTTP referrer and API restrictions. Native keys are also present in app binaries, so restrict them to their app identifiers. The web map uses custom member markers and needs a Map ID. Without one configured, the app uses Google's demo Map ID; configure your own Map ID before launch.
 4. For EAS builds, configure all required `EXPO_PUBLIC_FIREBASE_*` and Google OAuth client ID variables in the EAS environment used by the build. These client configuration values are included in the app; do not put server secrets in `EXPO_PUBLIC_` variables.
 5. Restart Expo for web. For Android and iOS, create and install a new development or production build after setting the keys; native map configuration is compiled into the app.
 

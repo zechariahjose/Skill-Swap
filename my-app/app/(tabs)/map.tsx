@@ -21,11 +21,15 @@ import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 import { createSwapRequest, getSkillsByUser } from '../../src/firebase/firestore';
+import { subscribeToSkillMapLocations } from '../../src/firebase/skillMapLocations';
 import { useLocationPrivacySettings } from '../../src/hooks/useLocationPrivacySettings';
 import { useMapLocation } from '../../src/hooks/useMapLocation';
-import { useMapLocationSharing } from '../../src/hooks/useMapLocationSharing';
+import {
+  canShareMapLocation,
+  useMapLocationSharing,
+} from '../../src/hooks/useMapLocationSharing';
 import { useSkills } from '../../src/hooks/useSkills';
-import { CATEGORIES, Category, Skill } from '../../src/types';
+import { CATEGORIES, Category, Skill, SkillMapLocation, SkillMapOfferPin } from '../../src/types';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
 
 export default function MapScreen() {
@@ -43,18 +47,26 @@ export default function MapScreen() {
     locationPrivacy.preferences.locationAccessEnabled,
     mapIsActive
   );
-  const mapSharing = useMapLocationSharing({
+  const mapLocationSharingInput = {
     userId,
     userProfile,
     location: mapLocation.location,
     preferences: locationPrivacy.preferences,
     preferencesLoading: locationPrivacy.loading,
     focused: mapIsActive,
-  });
+  };
+  const isSharingOwnLocation = canShareMapLocation(mapLocationSharingInput);
+  const [showPrivateLocation, setShowPrivateLocation] = useState(false);
+  const locationForMap =
+    isSharingOwnLocation || showPrivateLocation ? mapLocation.location : null;
+  const mapSharing = useMapLocationSharing(mapLocationSharingInput);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
   const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
   const [selectedMapUserId, setSelectedMapUserId] = useState<string | null>(null);
+  const [selectedOfferUserId, setSelectedOfferUserId] = useState<string | null>(null);
+  const [skillMapLocations, setSkillMapLocations] = useState<SkillMapLocation[]>([]);
+  const [skillMapError, setSkillMapError] = useState<string | null>(null);
   const [showList, setShowList] = useState(false);
   const [swapSelection, setSwapSelection] = useState<{
     requestedSkill: Skill;
@@ -71,6 +83,40 @@ export default function MapScreen() {
     return () => subscription.remove();
   }, []);
 
+  useEffect(() => {
+    if (!mapIsActive) setShowPrivateLocation(false);
+  }, [mapIsActive]);
+
+  useEffect(() => {
+    if (!mapIsActive || !userId) {
+      setSkillMapLocations([]);
+      setSkillMapError(null);
+      return;
+    }
+
+    let active = true;
+    setSkillMapError(null);
+    try {
+      const unsubscribe = subscribeToSkillMapLocations(
+        (locations) => {
+          if (active) setSkillMapLocations(locations);
+        },
+        (error) => {
+          if (active) setSkillMapError(error.message);
+        }
+      );
+      return () => {
+        active = false;
+        unsubscribe();
+      };
+    } catch (error) {
+      setSkillMapError(error instanceof Error ? error.message : 'Could not load offer map areas.');
+      return () => {
+        active = false;
+      };
+    }
+  }, [mapIsActive, userId]);
+
   const filteredSkills = useMemo(() => {
     const query = search.trim().toLowerCase();
     return skills.filter((skill) => {
@@ -80,20 +126,92 @@ export default function MapScreen() {
     });
   }, [search, selectedCategory, skills, userProfile?.uid]);
 
+  const mapOfferSkills = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return skills.filter((skill) => {
+      if (skill.type !== 'offer') return false;
+      if (selectedCategory !== 'All' && skill.category !== selectedCategory) return false;
+      return !query || `${skill.title} ${skill.description} ${skill.category} ${skill.userName}`.toLowerCase().includes(query);
+    });
+  }, [search, selectedCategory, skills]);
+
+  const offerMapLocations = useMemo(() => {
+    const locations = new Map<string, SkillMapLocation & { locationSource: 'live' | 'saved' }>();
+    skillMapLocations.forEach((location) => {
+      locations.set(location.uid, { ...location, locationSource: 'saved' });
+    });
+    mapSharing.locations.forEach((location) => {
+      locations.set(location.uid, {
+        uid: location.uid,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        locationSource: 'live',
+      });
+    });
+    if (isSharingOwnLocation && userId && mapLocation.location) {
+      locations.set(userId, {
+        uid: userId,
+        ...mapLocation.location,
+        locationSource: 'live',
+      });
+    }
+    return [...locations.values()];
+  }, [
+    isSharingOwnLocation,
+    mapLocation.location,
+    mapSharing.locations,
+    skillMapLocations,
+    userId,
+  ]);
+
+  const skillOfferPins = useMemo(
+    () =>
+      offerMapLocations.flatMap((location): SkillMapOfferPin[] => {
+        const offers = mapOfferSkills.filter((skill) => skill.userId === location.uid);
+        const featuredOffer = offers[0];
+        if (!featuredOffer) return [];
+        return [{
+          ...location,
+          name: featuredOffer.userName,
+          initials: featuredOffer.userInitials,
+          title: featuredOffer.title,
+          subtitle: `${offers.length} offer${offers.length === 1 ? '' : 's'}`,
+          offerCount: offers.length,
+          locationSource: location.locationSource,
+        }];
+      }),
+    [mapOfferSkills, offerMapLocations]
+  );
+
+  const liveOfferUserIds = useMemo(
+    () => new Set(skillOfferPins
+      .filter((pin) => pin.locationSource === 'live')
+      .map((pin) => pin.uid)),
+    [skillOfferPins]
+  );
+  const memberLocationsWithoutOfferPins = useMemo(
+    () => mapSharing.locations.filter((location) => !liveOfferUserIds.has(location.uid)),
+    [liveOfferUserIds, mapSharing.locations]
+  );
+
   const selectedSkill = filteredSkills.find((skill) => skill.id === selectedSkillId) ?? null;
   const selectedMapUser = mapSharing.locations.find(
     (location) => location.uid === selectedMapUserId
   ) ?? null;
   const selectedMapUserDistance =
     selectedMapUser &&
-    mapLocation.location &&
+    locationForMap &&
     locationPrivacy.preferences.showApproximateDistance
-      ? getApproximateDistanceLabel(mapLocation.location, selectedMapUser)
+      ? getApproximateDistanceLabel(locationForMap, selectedMapUser)
       : null;
+  const selectedOfferPin = skillOfferPins.find((pin) => pin.uid === selectedOfferUserId) ?? null;
+  const selectedOfferSkills = selectedOfferPin
+    ? mapOfferSkills.filter((skill) => skill.userId === selectedOfferPin.uid)
+    : [];
   const sharingStatus = locationPrivacy.loading
     ? 'Checking your location-sharing preferences.'
     : !locationPrivacy.preferences.locationAccessEnabled
-      ? 'Location access is off. Enable it in Profile Settings to center the map.'
+      ? 'Location access is off. You can still browse the map around Cebu City.'
       : locationPrivacy.preferences.pauseDiscovery
         ? 'Location discovery is paused.'
         : locationPrivacy.preferences.visibility === 'Only me'
@@ -101,13 +219,14 @@ export default function MapScreen() {
           : !locationPrivacy.preferences.showMeOnMap
             ? 'Sharing is off. Turn on Show me on the map in Profile Settings to share an approximate pin.'
             : mapLocation.location
-              ? 'Your approximate location is shared only while the map is open.'
-              : 'Allow location access to center the map and share an approximate pin.';
+              ? 'Your approximate location and active offers are shared only while the map is open.'
+              : 'Allow location access to center the map and show your active offers while sharing.';
 
   const selectCategory = (category: Category | 'All') => {
     setSelectedCategory(category);
     setSelectedSkillId(null);
     setSelectedMapUserId(null);
+    setSelectedOfferUserId(null);
   };
 
   const submitSwapRequest = async (requestedSkill: Skill, offeredSkill: Skill) => {
@@ -166,12 +285,22 @@ export default function MapScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: '#EEECE6' }]}>
       <GoogleMapCanvas
-        currentLocation={mapLocation.location}
-        autoCenterOnLocation={mapIsActive}
-        sharedLocations={mapSharing.locations}
+        currentLocation={locationForMap}
+        autoCenterOnLocation={mapIsActive && locationForMap !== null}
+        sharedLocations={memberLocationsWithoutOfferPins}
+        skillOfferPins={skillOfferPins}
+        selectedOfferUserId={selectedOfferUserId}
         showApproximateDistance={locationPrivacy.preferences.showApproximateDistance}
+        selectedUserId={selectedMapUserId}
         onSelectLocation={(mapUserId) => {
           setSelectedMapUserId(mapUserId);
+          setSelectedSkillId(null);
+          setSelectedOfferUserId(null);
+          setShowList(false);
+        }}
+        onSelectOfferArea={(offerUserId) => {
+          setSelectedOfferUserId(offerUserId);
+          setSelectedMapUserId(null);
           setSelectedSkillId(null);
           setShowList(false);
         }}
@@ -207,6 +336,7 @@ export default function MapScreen() {
               setSearch(value);
               setSelectedSkillId(null);
               setSelectedMapUserId(null);
+              setSelectedOfferUserId(null);
             }}
             placeholder="Search skills nearby..."
             placeholderTextColor={colors.muted}
@@ -215,7 +345,13 @@ export default function MapScreen() {
             accessibilityLabel="Search map skills"
           />
           {!!search && (
-            <TouchableOpacity onPress={() => setSearch('')} accessibilityLabel="Clear search">
+            <TouchableOpacity
+              onPress={() => {
+                setSearch('');
+                setSelectedOfferUserId(null);
+              }}
+              accessibilityLabel="Clear search"
+            >
               <Ionicons name="close-circle" size={18} color={colors.muted} />
             </TouchableOpacity>
           )}
@@ -246,8 +382,8 @@ export default function MapScreen() {
             );
           }}
         />
-        {mapSharing.error && (
-          <Text style={styles.locationError}>{mapSharing.error}</Text>
+        {(mapSharing.error || skillMapError) && (
+          <Text style={styles.locationError}>{mapSharing.error || skillMapError}</Text>
         )}
       </View>
 
@@ -264,7 +400,10 @@ export default function MapScreen() {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Center map on my location"
-          onPress={() => void mapLocation.requestLocation()}
+          onPress={() => {
+            setShowPrivateLocation(true);
+            void mapLocation.requestLocation();
+          }}
           disabled={mapLocation.status === 'requesting'}
           style={[styles.mapTool, styles.locationTool]}
           activeOpacity={0.75}
@@ -291,6 +430,8 @@ export default function MapScreen() {
                 key={skill.id}
                 onPress={() => {
                   setSelectedSkillId(skill.id);
+                  setSelectedMapUserId(null);
+                  setSelectedOfferUserId(null);
                   setShowList(false);
                 }}
                 style={styles.listItem}
@@ -333,6 +474,48 @@ export default function MapScreen() {
           <Text style={styles.skillDescription}>
             This member chose to share an approximate location while using the map.
           </Text>
+        </View>
+      ) : selectedOfferPin ? (
+        <View style={[styles.skillPanel, { bottom: panelBottom }]}>
+          <View style={styles.profileRow}>
+            <Avatar initials={selectedOfferPin.initials} size={48} />
+            <View style={styles.profileDetails}>
+              <Text style={styles.userName} numberOfLines={1}>{selectedOfferPin.name}</Text>
+              <Text style={styles.locationText}>
+                {selectedOfferPin.locationSource === 'live'
+                  ? 'Approximate live location · Visible while sharing'
+                  : 'Approximate service area · Visible while offline'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setSelectedOfferUserId(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Close offers"
+            >
+              <Ionicons name="close" size={20} color={colors.muted} />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.offerSectionTitle}>Skills offered</Text>
+          <ScrollView style={styles.offerList} showsVerticalScrollIndicator={false}>
+            {selectedOfferSkills.map((skill) => (
+              <View key={skill.id} style={[styles.offerRow, { borderTopColor: colors.border }]}>
+                <View style={styles.offerDetails}>
+                  <Text style={styles.offerTitle} numberOfLines={1}>{skill.title}</Text>
+                  <Text style={styles.offerCategory}>{skill.category}</Text>
+                </View>
+                {selectedOfferPin.uid !== userId && (
+                  <TouchableOpacity
+                    onPress={() => void sendSwapRequest(skill)}
+                    style={styles.offerSwapButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Request to swap for ${skill.title}`}
+                  >
+                    <Text style={styles.offerSwapButtonText}>Let's swap</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
+          </ScrollView>
         </View>
       ) : selectedSkill ? (
         <View style={[styles.skillPanel, { bottom: panelBottom }]}>
@@ -387,9 +570,9 @@ export default function MapScreen() {
               <Text style={styles.locationButtonText}>Use my location</Text>
             </TouchableOpacity>
           ) : null}
-          {mapSharing.locations.length === 0 && (
+          {mapSharing.locations.length === 0 && skillOfferPins.length === 0 && (
             <Text style={styles.emptyText}>
-              No members are currently sharing a location visible to you.
+              No members are currently sharing a location or showing active offers on the map.
             </Text>
           )}
         </View>
@@ -618,6 +801,32 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       lineHeight: 32,
       marginTop: 14,
     },
+    offerSectionTitle: {
+      marginTop: 14,
+      color: colors.ink,
+      fontFamily: 'Nunito_700Bold',
+      fontSize: 13,
+    },
+    offerList: { maxHeight: 180, marginTop: 4 },
+    offerRow: {
+      minHeight: 54,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      paddingVertical: 8,
+    },
+    offerDetails: { flex: 1, minWidth: 0 },
+    offerTitle: { color: colors.ink, fontFamily: 'Nunito_700Bold', fontSize: 13 },
+    offerCategory: { color: colors.muted, fontFamily: 'Nunito_400Regular', fontSize: 11 },
+    offerSwapButton: {
+      borderRadius: Theme.borderRadius.full,
+      backgroundColor: colors.ink,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    offerSwapButtonText: { color: colors.white, fontFamily: 'Nunito_700Bold', fontSize: 11 },
     skillDescription: {
       color: colors.muted,
       fontFamily: 'Nunito_400Regular',

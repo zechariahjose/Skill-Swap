@@ -62,6 +62,21 @@ export interface SharedMapLocation {
   longitude: number;
   updatedAt: Date;
 }
+
+export interface SkillMapLocation {
+  uid: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface SkillMapOfferPin extends SkillMapLocation {
+  name: string;
+  initials: string;
+  title: string;
+  subtitle: string;
+  offerCount: number;
+  locationSource: 'live' | 'saved';
+}
  
 export interface Skill {
   id: string;
