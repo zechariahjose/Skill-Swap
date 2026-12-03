@@ -135,9 +135,38 @@ export default function MapScreen() {
     });
   }, [search, selectedCategory, skills]);
 
+  const offerMapLocations = useMemo(() => {
+    const locations = new Map<string, SkillMapLocation & { locationSource: 'live' | 'saved' }>();
+    skillMapLocations.forEach((location) => {
+      locations.set(location.uid, { ...location, locationSource: 'saved' });
+    });
+    mapSharing.locations.forEach((location) => {
+      locations.set(location.uid, {
+        uid: location.uid,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        locationSource: 'live',
+      });
+    });
+    if (isSharingOwnLocation && userId && mapLocation.location) {
+      locations.set(userId, {
+        uid: userId,
+        ...mapLocation.location,
+        locationSource: 'live',
+      });
+    }
+    return [...locations.values()];
+  }, [
+    isSharingOwnLocation,
+    mapLocation.location,
+    mapSharing.locations,
+    skillMapLocations,
+    userId,
+  ]);
+
   const skillOfferPins = useMemo(
     () =>
-      skillMapLocations.flatMap((location): SkillMapOfferPin[] => {
+      offerMapLocations.flatMap((location): SkillMapOfferPin[] => {
         const offers = mapOfferSkills.filter((skill) => skill.userId === location.uid);
         const featuredOffer = offers[0];
         if (!featuredOffer) return [];
@@ -148,9 +177,21 @@ export default function MapScreen() {
           title: featuredOffer.title,
           subtitle: `${offers.length} offer${offers.length === 1 ? '' : 's'}`,
           offerCount: offers.length,
+          locationSource: location.locationSource,
         }];
       }),
-    [mapOfferSkills, skillMapLocations]
+    [mapOfferSkills, offerMapLocations]
+  );
+
+  const liveOfferUserIds = useMemo(
+    () => new Set(skillOfferPins
+      .filter((pin) => pin.locationSource === 'live')
+      .map((pin) => pin.uid)),
+    [skillOfferPins]
+  );
+  const memberLocationsWithoutOfferPins = useMemo(
+    () => mapSharing.locations.filter((location) => !liveOfferUserIds.has(location.uid)),
+    [liveOfferUserIds, mapSharing.locations]
   );
 
   const selectedSkill = filteredSkills.find((skill) => skill.id === selectedSkillId) ?? null;
@@ -178,8 +219,8 @@ export default function MapScreen() {
           : !locationPrivacy.preferences.showMeOnMap
             ? 'Sharing is off. Turn on Show me on the map in Profile Settings to share an approximate pin.'
             : mapLocation.location
-              ? 'Your approximate location is shared only while the map is open.'
-              : 'Allow location access to center the map and share an approximate pin.';
+              ? 'Your approximate location and active offers are shared only while the map is open.'
+              : 'Allow location access to center the map and show your active offers while sharing.';
 
   const selectCategory = (category: Category | 'All') => {
     setSelectedCategory(category);
@@ -246,7 +287,7 @@ export default function MapScreen() {
       <GoogleMapCanvas
         currentLocation={locationForMap}
         autoCenterOnLocation={mapIsActive && locationForMap !== null}
-        sharedLocations={mapSharing.locations}
+        sharedLocations={memberLocationsWithoutOfferPins}
         skillOfferPins={skillOfferPins}
         selectedOfferUserId={selectedOfferUserId}
         showApproximateDistance={locationPrivacy.preferences.showApproximateDistance}
@@ -441,7 +482,9 @@ export default function MapScreen() {
             <View style={styles.profileDetails}>
               <Text style={styles.userName} numberOfLines={1}>{selectedOfferPin.name}</Text>
               <Text style={styles.locationText}>
-                Approximate service area · Visible while offline
+                {selectedOfferPin.locationSource === 'live'
+                  ? 'Approximate live location · Visible while sharing'
+                  : 'Approximate service area · Visible while offline'}
               </Text>
             </View>
             <TouchableOpacity

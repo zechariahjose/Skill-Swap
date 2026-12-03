@@ -652,7 +652,7 @@ export default function ProfileDrawer({
               <View style={[styles.locationSettingsCard, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
                 <Text style={[styles.locationSettingTitle, { color: colors.ink }]}>Offers on the map</Text>
                 <Text style={[styles.locationSettingDescription, { color: colors.muted }]}>
-                  Choose one approximate service area for your offers. This stays visible while you are logged out and is separate from live location sharing.
+                  Active offers follow your approximate shared location while you are sharing. Set a separate area here to keep offers visible when you are offline or logged out.
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"

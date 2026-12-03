@@ -75,6 +75,7 @@ export interface SkillMapOfferPin extends SkillMapLocation {
   title: string;
   subtitle: string;
   offerCount: number;
+  locationSource: 'live' | 'saved';
 }
  
 export interface Skill {

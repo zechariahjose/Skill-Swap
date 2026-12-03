@@ -76,7 +76,7 @@ Demo behavior is development-only. Production builds fail at startup if any requ
 
 Live map sharing is opt-in: **Show me on the map** defaults off. When enabled, the app publishes a rounded, approximate location only while the map screen is open, and removes it when sharing stops. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control who can read the location. Other users' live pins expire from the map after 15 minutes without an update.
 
-Users can separately choose an approximate offer-map area from **Profile > Settings > Manage offer map area**. Active skill offers appear at that saved area while the owner is offline or logged out; live GPS sharing is not required. One area is shared across the user's offers, and removing it hides those offers from the map without deleting the skills.
+While sharing live location, a user's active offers appear at the same approximate location visible to that viewer. Users can separately choose an approximate offer-map area from **Profile > Settings > Manage offer map area** to keep offers visible while offline or logged out; live GPS sharing is not required for saved areas. One saved area is shared across the user's offers, and removing it hides offline offer pins without deleting the skills.
 
 ## Google Sign-In Setup
 
@@ -104,7 +104,7 @@ On the web, Google sign-in uses Firebase's popup flow. On iOS and Android, Expo 
 
 ## Google Maps Setup
 
-The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. By default, browsing without sharing opens around Cebu City. When the user opts in and their location is available, the map centers and zooms to a neighborhood-scale view. Other opted-in members appear as approximate markers according to their visibility settings. Persistent offer markers use a separately selected, rounded service area and appear only for members with active offers.
+The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. By default, browsing without sharing opens around Cebu City. When the user opts in and their location is available, the map centers and zooms to a neighborhood-scale view. Other opted-in members appear as approximate markers according to their visibility settings. Members with active offers get an offer marker at their live shared location or, when offline, their saved approximate service area.
 
 Profile > Settings includes device-local location privacy preferences. Location access enables local positioning; sharing requires explicit consent and **Show me on the map**. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control which shared member markers are visible. These settings are not synced to an account.
 
