@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useIsFocused } from '@react-navigation/native';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AppState,
