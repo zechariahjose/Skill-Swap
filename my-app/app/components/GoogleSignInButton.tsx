@@ -70,9 +70,14 @@ export default function GoogleSignInButton({
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Google sign-in failed. Please try again.';
       setErrorMessage(
-        /client is offline/i.test(message)
-          ? 'Firebase Cloud Firestore is unreachable. Check that the database exists and your connection is online, then try again.'
-          : message
+        error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          error.code === 'auth/popup-closed-by-user'
+          ? 'Google sign-in was closed before it finished. Try again and complete sign-in in the popup.'
+          : /client is offline/i.test(message)
+            ? 'Firebase Cloud Firestore is unreachable. Check that the database exists and your connection is online, then try again.'
+            : message
       );
     } finally {
       setSubmitting(false);
