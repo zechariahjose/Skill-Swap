@@ -27,9 +27,13 @@ export const isFirebaseConfigured =
   Object.values(firebaseConfig).every(Boolean);
 
 if (!isFirebaseConfigured) {
-  console.warn(
-    'Firebase is not configured. App running in demo mode.'
-  );
+  if (__DEV__) {
+    console.warn('Firebase is not configured. App running in demo mode.');
+  } else {
+    throw new Error(
+      'Firebase is not configured. Set the EXPO_PUBLIC_FIREBASE_* variables for this production build.'
+    );
+  }
 }
 
 // ==============================

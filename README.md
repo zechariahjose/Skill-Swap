@@ -60,7 +60,11 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead. Fill in the Fi
 3. In **Build → Authentication → Sign-in method**, enable **Email/Password**. Enable **Google** as well if you want Google sign-in.
 4. In **Build → Firestore Database**, create a database and configure security rules before using real user data. Do not deploy permissive test rules to production.
 
-The app falls back to in-memory demo behavior when Firebase configuration is absent. Google sign-in requires valid Firebase configuration and will not work in demo mode.
+During development, the app falls back to in-memory demo behavior when Firebase configuration is absent. Google sign-in requires valid Firebase configuration and will not work in demo mode.
+
+Accounts created with Google must sign in with **Continue with Google**; entering a Google password in the email/password form will not authenticate that account. The email/password form is for accounts created with that sign-in method.
+
+Demo behavior is development-only. Production builds fail at startup if any required `EXPO_PUBLIC_FIREBASE_*` value is missing, rather than silently accepting in-memory accounts.
 
 ## Google Sign-In Setup
 
@@ -106,7 +110,7 @@ Profile > Settings includes device-local location privacy preferences. The Locat
    ```
 
    The web key is necessarily included in the browser bundle; secure it with HTTP referrer and API restrictions. Native keys are also present in app binaries, so restrict them to their app identifiers.
-4. For EAS builds, configure the same variable names in the EAS environment used by the build. The `EXPO_PUBLIC_` web key is public at runtime; do not use a server-side key.
+4. For EAS builds, configure all required `EXPO_PUBLIC_FIREBASE_*` and Google OAuth client ID variables in the EAS environment used by the build. These client configuration values are included in the app; do not put server secrets in `EXPO_PUBLIC_` variables.
 5. Restart Expo for web. For Android and iOS, create and install a new development or production build after setting the keys; native map configuration is compiled into the app.
 
 ## Run the App

@@ -11,7 +11,7 @@ import {
   signInWithCredential,
   signInWithPopup,
 } from 'firebase/auth';
-import { deleteDoc, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { deleteDoc, doc, setDoc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { getAuthInstance, db, isFirebaseConfigured } from './config';
 
 type DemoUser = {

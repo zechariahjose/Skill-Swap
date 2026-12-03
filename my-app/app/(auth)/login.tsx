@@ -17,6 +17,21 @@ import { useTheme } from '../../src/context/ThemeContext';
 import { Theme } from '../../src/constants/Theme';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 
+function getLoginErrorMessage(error: unknown): string {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    (error.code === 'auth/invalid-credential' ||
+      error.code === 'auth/wrong-password' ||
+      error.code === 'auth/user-not-found')
+  ) {
+    return 'Email or password is incorrect. If you created this account with Google, use Continue with Google instead.';
+  }
+
+  return error instanceof Error ? error.message : 'Login failed';
+}
+
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,8 +50,7 @@ export default function LoginScreen() {
       const admin = await isAdminUser(user.uid);
       router.replace(admin ? '/admin' : '/(tabs)/home');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Login failed';
-      Alert.alert('Unable to sign in', message);
+      Alert.alert('Unable to sign in', getLoginErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
@@ -75,6 +89,10 @@ export default function LoginScreen() {
               style={[styles.input, { color: colors.body, borderBottomColor: colors.border }]}
             />
           </View>
+          <Text style={[styles.authHint, { color: colors.muted }]}>
+            This form is for Firebase email/password accounts. For a Google account, use Continue
+            with Google.
+          </Text>
 
           <TouchableOpacity
             style={[styles.primaryBtn, submitting && styles.primaryBtnDisabled, { backgroundColor: colors.ink }]}
@@ -140,6 +158,11 @@ const styles = StyleSheet.create({
   },
   inputGroup: {
     gap: 0,
+  },
+  authHint: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: Theme.fontSize.small,
+    lineHeight: 18,
   },
   input: {
     fontFamily: 'Nunito_400Regular',
