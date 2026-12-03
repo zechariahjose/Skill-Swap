@@ -1,19 +1,22 @@
-import { APIProvider, Map, Marker } from '@vis.gl/react-google-maps';
+import { AdvancedMarker, APIProvider, Map } from '@vis.gl/react-google-maps';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
 import type { SharedMapLocation } from '../../src/types';
 import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
+import MapMemberMarker from './MapMemberMarker';
 
 const INITIAL_CENTER = { lat: 20, lng: 0 };
 const LOCAL_ZOOM = 14;
 const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY?.trim();
+const mapId = process.env.EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID?.trim() || 'DEMO_MAP_ID';
 
 type GoogleMapCanvasProps = {
   currentLocation?: MapCoordinates | null;
   autoCenterOnLocation?: boolean;
   sharedLocations?: SharedMapLocation[];
   showApproximateDistance?: boolean;
+  selectedUserId?: string | null;
   onSelectLocation?: (userId: string) => void;
 };
 
@@ -22,6 +25,7 @@ export default function GoogleMapCanvas({
   autoCenterOnLocation = false,
   sharedLocations = [],
   showApproximateDistance = true,
+  selectedUserId = null,
   onSelectLocation,
 }: GoogleMapCanvasProps) {
   const { colors } = useTheme();
@@ -42,6 +46,7 @@ export default function GoogleMapCanvas({
       <APIProvider apiKey={apiKey}>
         <Map
           key={`${autoCenterOnLocation ? 'active' : 'inactive'}-${currentLocation ? 'located' : 'world'}`}
+          mapId={mapId}
           defaultCenter={
             currentLocation
               ? { lat: currentLocation.latitude, lng: currentLocation.longitude }
@@ -54,14 +59,18 @@ export default function GoogleMapCanvas({
           aria-label="Interactive Google map"
         >
           {currentLocation && (
-            <Marker
+            <AdvancedMarker
               position={{ lat: currentLocation.latitude, lng: currentLocation.longitude }}
-              title="You — visible only to you"
-              label="You"
-            />
+              title="Your location — visible only to you"
+              zIndex={100}
+            >
+              <View style={styles.currentLocationMarker}>
+                <View style={[styles.currentLocationDot, { backgroundColor: colors.accent }]} />
+              </View>
+            </AdvancedMarker>
           )}
           {sharedLocations.map((location) => (
-            <Marker
+            <AdvancedMarker
               key={location.uid}
               position={{ lat: location.latitude, lng: location.longitude }}
               title={`${location.name} — approximate location${
@@ -69,9 +78,22 @@ export default function GoogleMapCanvas({
                   ? `, ${getApproximateDistanceLabel(currentLocation, location)} away`
                   : ''
               }`}
-              label={location.initials}
+              clickable
+              zIndex={selectedUserId === location.uid ? 10 : 1}
               onClick={() => onSelectLocation?.(location.uid)}
-            />
+            >
+              <MapMemberMarker
+                name={location.name}
+                initials={location.initials}
+                avatar={location.avatar}
+                distance={
+                  showApproximateDistance && currentLocation
+                    ? getApproximateDistanceLabel(currentLocation, location)
+                    : null
+                }
+                selected={selectedUserId === location.uid}
+              />
+            </AdvancedMarker>
           ))}
         </Map>
       </APIProvider>
@@ -86,6 +108,21 @@ const styles = StyleSheet.create({
   map: {
     width: '100%',
     height: '100%',
+  },
+  currentLocationMarker: {
+    width: 26,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 13,
+    backgroundColor: 'rgba(74,70,65,0.18)',
+  },
+  currentLocationDot: {
+    width: 12,
+    height: 12,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    borderRadius: 6,
   },
   unavailable: {
     ...StyleSheet.absoluteFill,

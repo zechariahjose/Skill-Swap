@@ -117,9 +117,10 @@ Profile > Settings includes device-local location privacy preferences. Location 
    GOOGLE_MAPS_ANDROID_API_KEY=your-restricted-android-key
    GOOGLE_MAPS_IOS_API_KEY=your-restricted-ios-key
    EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY=your-restricted-web-key
+   EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID=your-web-map-id
    ```
 
-   The web key is necessarily included in the browser bundle; secure it with HTTP referrer and API restrictions. Native keys are also present in app binaries, so restrict them to their app identifiers.
+   The web key is necessarily included in the browser bundle; secure it with HTTP referrer and API restrictions. Native keys are also present in app binaries, so restrict them to their app identifiers. The web map uses custom member markers and needs a Map ID. Without one configured, the app uses Google's demo Map ID; configure your own Map ID before launch.
 4. For EAS builds, configure all required `EXPO_PUBLIC_FIREBASE_*` and Google OAuth client ID variables in the EAS environment used by the build. These client configuration values are included in the app; do not put server secrets in `EXPO_PUBLIC_` variables.
 5. Restart Expo for web. For Android and iOS, create and install a new development or production build after setting the keys; native map configuration is compiled into the app.
 

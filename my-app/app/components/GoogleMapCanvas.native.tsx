@@ -6,6 +6,7 @@ import { useTheme } from '../../src/context/ThemeContext';
 import type { SharedMapLocation } from '../../src/types';
 import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
+import MapMemberMarker from './MapMemberMarker';
 
 const INITIAL_REGION = {
   latitude: 20,
@@ -20,6 +21,7 @@ type GoogleMapCanvasProps = {
   autoCenterOnLocation?: boolean;
   sharedLocations?: SharedMapLocation[];
   showApproximateDistance?: boolean;
+  selectedUserId?: string | null;
   onSelectLocation?: (userId: string) => void;
 };
 
@@ -28,6 +30,7 @@ export default function GoogleMapCanvas({
   autoCenterOnLocation = false,
   sharedLocations = [],
   showApproximateDistance = true,
+  selectedUserId = null,
   onSelectLocation,
 }: GoogleMapCanvasProps) {
   const { colors } = useTheme();
@@ -90,10 +93,14 @@ export default function GoogleMapCanvas({
       {currentLocation && (
         <Marker
           coordinate={currentLocation}
-          title="You"
+          title="Your location"
           description="Your precise location stays on this device."
-          pinColor={colors.accent}
-        />
+          anchor={{ x: 0.5, y: 0.5 }}
+        >
+          <View style={styles.currentLocationMarker}>
+            <View style={[styles.currentLocationDot, { backgroundColor: colors.accent }]} />
+          </View>
+        </Marker>
       )}
       {sharedLocations.map((location) => (
         <Marker
@@ -105,8 +112,22 @@ export default function GoogleMapCanvas({
               ? `Approximate location · ${getApproximateDistanceLabel(currentLocation, location)} away`
               : 'Approximate location'
           }
+          anchor={{ x: 0.5, y: 1 }}
+          zIndex={selectedUserId === location.uid ? 2 : 1}
           onPress={() => onSelectLocation?.(location.uid)}
-        />
+        >
+          <MapMemberMarker
+            name={location.name}
+            initials={location.initials}
+            avatar={location.avatar}
+            distance={
+              showApproximateDistance && currentLocation
+                ? getApproximateDistanceLabel(currentLocation, location)
+                : null
+            }
+            selected={selectedUserId === location.uid}
+          />
+        </Marker>
       ))}
     </MapView>
   );
@@ -130,5 +151,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
+  },
+  currentLocationMarker: {
+    width: 26,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 13,
+    backgroundColor: 'rgba(74,70,65,0.18)',
+  },
+  currentLocationDot: {
+    width: 12,
+    height: 12,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    borderRadius: 6,
   },
 });

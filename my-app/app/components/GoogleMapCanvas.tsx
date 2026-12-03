@@ -8,6 +8,7 @@ export default function GoogleMapCanvasFallback(_props: {
   autoCenterOnLocation?: boolean;
   sharedLocations?: SharedMapLocation[];
   showApproximateDistance?: boolean;
+  selectedUserId?: string | null;
   onSelectLocation?: (userId: string) => void;
 }) {
   const { colors } = useTheme();

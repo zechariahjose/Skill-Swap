@@ -170,6 +170,7 @@ export default function MapScreen() {
         autoCenterOnLocation={mapIsActive}
         sharedLocations={mapSharing.locations}
         showApproximateDistance={locationPrivacy.preferences.showApproximateDistance}
+        selectedUserId={selectedMapUserId}
         onSelectLocation={(mapUserId) => {
           setSelectedMapUserId(mapUserId);
           setSelectedSkillId(null);
