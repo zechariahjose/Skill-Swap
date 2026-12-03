@@ -3,18 +3,18 @@ import Avatar from './Avatar';
 import { Colors } from '../../src/constants/Colors';
 
 type MapMemberMarkerProps = {
-  name: string;
+  title: string;
+  subtitle: string;
   initials: string;
   avatar: string | null;
-  distance?: string | null;
   selected?: boolean;
 };
 
 export default function MapMemberMarker({
-  name,
+  title,
+  subtitle,
   initials,
   avatar,
-  distance,
   selected = false,
 }: MapMemberMarkerProps) {
   return (
@@ -26,13 +26,13 @@ export default function MapMemberMarker({
             numberOfLines={1}
             style={[styles.name, selected && styles.selectedName]}
           >
-            {name}
+            {title}
           </Text>
           <Text
             numberOfLines={1}
             style={[styles.distance, selected && styles.selectedDistance]}
           >
-            {distance ? `${distance} away` : 'Approximate location'}
+            {subtitle}
           </Text>
         </View>
       </View>

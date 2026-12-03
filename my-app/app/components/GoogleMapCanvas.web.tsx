@@ -1,7 +1,7 @@
 import { AdvancedMarker, APIProvider, Map } from '@vis.gl/react-google-maps';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../src/context/ThemeContext';
-import type { SharedMapLocation } from '../../src/types';
+import type { SharedMapLocation, SkillMapOfferPin } from '../../src/types';
 import type { MapCoordinates } from '../../src/hooks/useMapLocation';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
 import MapMemberMarker from './MapMemberMarker';
@@ -15,19 +15,31 @@ const mapId = process.env.EXPO_PUBLIC_GOOGLE_MAPS_MAP_ID?.trim() || 'DEMO_MAP_ID
 type GoogleMapCanvasProps = {
   currentLocation?: MapCoordinates | null;
   autoCenterOnLocation?: boolean;
+  initialMapCenter?: MapCoordinates | null;
+  serviceAreaSelection?: MapCoordinates | null;
+  onChooseServiceArea?: (coordinates: MapCoordinates) => void;
   sharedLocations?: SharedMapLocation[];
   showApproximateDistance?: boolean;
   selectedUserId?: string | null;
   onSelectLocation?: (userId: string) => void;
+  skillOfferPins?: SkillMapOfferPin[];
+  selectedOfferUserId?: string | null;
+  onSelectOfferArea?: (userId: string) => void;
 };
 
 export default function GoogleMapCanvas({
   currentLocation = null,
   autoCenterOnLocation = false,
+  initialMapCenter = null,
+  serviceAreaSelection = null,
+  onChooseServiceArea,
   sharedLocations = [],
   showApproximateDistance = true,
   selectedUserId = null,
   onSelectLocation,
+  skillOfferPins = [],
+  selectedOfferUserId = null,
+  onSelectOfferArea,
 }: GoogleMapCanvasProps) {
   const { colors } = useTheme();
 
@@ -46,14 +58,26 @@ export default function GoogleMapCanvas({
     <View style={styles.container}>
       <APIProvider apiKey={apiKey}>
         <Map
-          key={`${autoCenterOnLocation ? 'active' : 'inactive'}-${currentLocation ? 'located' : 'world'}`}
+          key={`${autoCenterOnLocation ? 'active' : 'inactive'}-${currentLocation && autoCenterOnLocation ? 'located' : 'default'}-${initialMapCenter?.latitude ?? 'cebu'},${initialMapCenter?.longitude ?? 'cebu'}`}
           mapId={mapId}
           defaultCenter={
-            currentLocation
+            currentLocation && autoCenterOnLocation
               ? { lat: currentLocation.latitude, lng: currentLocation.longitude }
-              : INITIAL_CENTER
+              : initialMapCenter
+                ? { lat: initialMapCenter.latitude, lng: initialMapCenter.longitude }
+                : INITIAL_CENTER
           }
-          defaultZoom={currentLocation ? LOCAL_ZOOM : CITY_ZOOM}
+          defaultZoom={
+            currentLocation && autoCenterOnLocation || initialMapCenter
+              ? LOCAL_ZOOM
+              : CITY_ZOOM
+          }
+          onClick={(event) => {
+            const point = event.detail.latLng;
+            if (point) {
+              onChooseServiceArea?.({ latitude: point.lat, longitude: point.lng });
+            }
+          }}
           disableDefaultUI
           gestureHandling="greedy"
           style={styles.map}
@@ -84,18 +108,53 @@ export default function GoogleMapCanvas({
               onClick={() => onSelectLocation?.(location.uid)}
             >
               <MapMemberMarker
-                name={location.name}
+                title={location.name}
+                subtitle={
+                  showApproximateDistance && currentLocation
+                    ? `${getApproximateDistanceLabel(currentLocation, location)} away`
+                    : 'Approximate location'
+                }
                 initials={location.initials}
                 avatar={location.avatar}
-                distance={
-                  showApproximateDistance && currentLocation
-                    ? getApproximateDistanceLabel(currentLocation, location)
-                    : null
-                }
                 selected={selectedUserId === location.uid}
               />
             </AdvancedMarker>
           ))}
+          {skillOfferPins.map((pin) => (
+            <AdvancedMarker
+              key={`offer-${pin.uid}`}
+              position={{ lat: pin.latitude, lng: pin.longitude }}
+              title={`${pin.title} — ${pin.name}`}
+              clickable
+              zIndex={selectedOfferUserId === pin.uid ? 10 : 1}
+              onClick={() => onSelectOfferArea?.(pin.uid)}
+            >
+              <MapMemberMarker
+                title={pin.title}
+                subtitle={pin.subtitle}
+                initials={pin.initials}
+                avatar={null}
+                selected={selectedOfferUserId === pin.uid}
+              />
+            </AdvancedMarker>
+          ))}
+          {serviceAreaSelection && (
+            <AdvancedMarker
+              position={{
+                lat: serviceAreaSelection.latitude,
+                lng: serviceAreaSelection.longitude,
+              }}
+              title="Approximate offer area"
+              zIndex={50}
+            >
+              <MapMemberMarker
+                title="Offer area"
+                subtitle="Approximate location"
+                initials="MAP"
+                avatar={null}
+              />
+            </AdvancedMarker>
+          )}
         </Map>
       </APIProvider>
     </View>

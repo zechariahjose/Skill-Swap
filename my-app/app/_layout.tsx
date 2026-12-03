@@ -43,6 +43,7 @@ export default function RootLayout() {
           <Stack.Screen name="user-profile" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="admin" />
+          <Stack.Screen name="service-area" />
         </Stack>
       </AuthProvider>
     </ThemeProvider>

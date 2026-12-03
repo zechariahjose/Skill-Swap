@@ -68,13 +68,15 @@ The app's scoped Firestore rules are in [`my-app/firestore.rules`](./my-app/fire
 npx firebase-tools deploy --only firestore:rules --project <your-firebase-project-id>
 ```
 
-The rules allow signed-in access to app data according to ownership/participants and restrict map-location reads to signed-in users who are eligible to see them. Review the rules against any additional collections you may have added before deploying.
+The rules allow signed-in access to app data according to ownership/participants and restrict map-location reads to signed-in users who are eligible to see them. Persistent offer areas are readable by signed-in users and can only be created, updated, or removed by their owner. Review the rules against any additional collections you may have added before deploying.
 
 Accounts created with Google must sign in with **Continue with Google**; entering a Google password in the email/password form will not authenticate that account. The email/password form is for accounts created with that sign-in method.
 
 Demo behavior is development-only. Production builds fail at startup if any required `EXPO_PUBLIC_FIREBASE_*` value is missing, rather than silently accepting in-memory accounts.
 
-Map sharing is opt-in: **Show me on the map** defaults off. When enabled, the app publishes a rounded, approximate location only while the map screen is open, and removes it when sharing stops. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control who can read the location. Other users' pins expire from the map after 15 minutes without an update.
+Live map sharing is opt-in: **Show me on the map** defaults off. When enabled, the app publishes a rounded, approximate location only while the map screen is open, and removes it when sharing stops. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control who can read the location. Other users' live pins expire from the map after 15 minutes without an update.
+
+Users can separately choose an approximate offer-map area from **Profile > Settings > Manage offer map area**. Active skill offers appear at that saved area while the owner is offline or logged out; live GPS sharing is not required. One area is shared across the user's offers, and removing it hides those offers from the map without deleting the skills.
 
 ## Google Sign-In Setup
 
@@ -102,7 +104,7 @@ On the web, Google sign-in uses Firebase's popup flow. On iOS and Android, Expo 
 
 ## Google Maps Setup
 
-The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. By default, browsing without sharing opens around Cebu City. When the user opts in and their location is available, the map centers and zooms to a neighborhood-scale view. Other opted-in members appear as approximate markers according to their visibility settings. Skill records do not yet include coordinates, so they are not plotted on the map.
+The map uses `react-native-maps` with Google Maps on Android and iOS, and the Google Maps JavaScript API on web. By default, browsing without sharing opens around Cebu City. When the user opts in and their location is available, the map centers and zooms to a neighborhood-scale view. Other opted-in members appear as approximate markers according to their visibility settings. Persistent offer markers use a separately selected, rounded service area and appear only for members with active offers.
 
 Profile > Settings includes device-local location privacy preferences. Location access enables local positioning; sharing requires explicit consent and **Show me on the map**. **Everyone**, **Connections**, **Only me**, and **Pause location discovery** control which shared member markers are visible. These settings are not synced to an account.
 
