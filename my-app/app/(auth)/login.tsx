@@ -10,6 +10,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { login } from '../../src/firebase/auth';
 import { isAdminUser } from '../../src/firebase/firestore';
@@ -37,6 +38,8 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { colors, themeMode } = useTheme();
+  const { width } = useWindowDimensions();
+  const isWideScreen = width >= 768;
 
   const onLogin = async () => {
     if (!email || !password) {
@@ -63,7 +66,13 @@ export default function LoginScreen() {
     >
       <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
 
-      <View style={[styles.inner, { backgroundColor: colors.background }]}>
+      <View
+        style={[
+          styles.inner,
+          isWideScreen && styles.wideInner,
+          { backgroundColor: colors.background },
+        ]}
+      >
         <View style={styles.brandBlock}>
           <Text style={[styles.brandName, { color: colors.ink }]}>Skill Swap</Text>
           <Text style={[styles.brandTagline, { color: colors.muted }]}>Trade what you know.</Text>
@@ -134,6 +143,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 24,
     justifyContent: 'center',
+  },
+  wideInner: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   brandBlock: {
     gap: 8,

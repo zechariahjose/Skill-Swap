@@ -14,10 +14,12 @@ import {
 } from '../src/firebase/skillMapLocations';
 import type { SkillMapLocation } from '../src/types';
 import type { MapCoordinates } from '../src/hooks/useMapLocation';
+import { useResponsiveLayout } from '../src/hooks/useResponsiveLayout';
 
 export default function ServiceAreaScreen() {
   const { firebaseUser } = useAuthContext();
   const { colors } = useTheme();
+  const { isWideScreen } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const userId = firebaseUser?.uid ?? null;
   const [savedArea, setSavedArea] = useState<SkillMapLocation | null>(null);
@@ -96,7 +98,13 @@ export default function ServiceAreaScreen() {
         onChooseServiceArea={loading ? undefined : setSelectedArea}
       />
 
-      <View style={[styles.header, { top: insets.top + 10 }]}>
+      <View
+        style={[
+          styles.header,
+          isWideScreen && styles.desktopHeader,
+          { top: insets.top + 10 },
+        ]}
+      >
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Back"
@@ -111,7 +119,13 @@ export default function ServiceAreaScreen() {
         </View>
       </View>
 
-      <View style={[styles.panel, { bottom: insets.bottom + 16, backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View
+        style={[
+          styles.panel,
+          isWideScreen && styles.desktopPanel,
+          { bottom: insets.bottom + 16, backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
         <Text style={[styles.panelTitle, { color: colors.ink }]}>
           {savedArea ? 'Update your public area' : 'Show your offers on the map'}
         </Text>
@@ -169,6 +183,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Theme.spacing.sm,
   },
+  desktopHeader: {
+    right: undefined,
+    width: 500,
+  },
   backButton: {
     width: 42,
     height: 42,
@@ -198,6 +216,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.14,
     shadowRadius: 12,
     elevation: 8,
+  },
+  desktopPanel: {
+    right: undefined,
+    width: 440,
   },
   panelTitle: { fontFamily: 'Nunito_700Bold', fontSize: 16 },
   panelDescription: {

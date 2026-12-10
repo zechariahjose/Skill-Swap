@@ -27,6 +27,7 @@ import {
   updateSwapStatus,
 } from '../src/firebase/firestore';
 import { Skill, SwapRequest, User, AvailabilityStatus } from '../src/types';
+import { useResponsiveLayout } from '../src/hooks/useResponsiveLayout';
 
 function getAvailMeta(status?: AvailabilityStatus) {
   switch (status) {
@@ -58,6 +59,7 @@ export default function UserProfileScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const { userProfile: currentUser } = useAuthContext();
   const { colors } = useTheme();
+  const { isWideScreen } = useResponsiveLayout();
   const [user, setUser] = useState<User | null>(null);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
@@ -156,16 +158,22 @@ export default function UserProfileScreen() {
   const portfolioLinks = user.portfolioLinks ?? [];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[
+        styles.content,
+        isWideScreen && styles.desktopContent,
+      ]}
+      showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadUserProfile(); }} tintColor={colors.accent} />}>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, isWideScreen && styles.desktopTopBar]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
           <Ionicons name='arrow-back' size={20} color={colors.ink} />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Profile</Text>
         <View style={styles.topBarSpacer} />
       </View>
-      <View style={styles.heroCard}>
+      <View style={[styles.heroCard, isWideScreen && styles.desktopHeroCard]}>
         <Avatar initials={user.initials} imageUri={user.avatar} size={76} />
         <View style={styles.nameBlock}>
           <Text style={styles.profileName}>{user.name}</Text>
@@ -314,13 +322,16 @@ export default function UserProfileScreen() {
 const getStyles = (colors: any) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background ?? '#F2F0EC' },
   content: { paddingBottom: 100 },
+  desktopContent: { width: '100%', maxWidth: 1040, alignSelf: 'center' },
   centered: { justifyContent: 'center', alignItems: 'center' },
   loadingText: { fontFamily: 'Nunito_400Regular', fontSize: Theme.fontSize.body, color: colors.muted },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Theme.spacing.lg, paddingTop: 56, paddingBottom: 16 },
+  desktopTopBar: { paddingTop: 32 },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   topBarTitle: { fontFamily: 'DMSerifDisplay_400Regular', fontSize: 22, color: colors.ink, letterSpacing: -0.3, flex: 1, textAlign: 'center' },
   topBarSpacer: { width: 40 },
   heroCard: { marginHorizontal: Theme.spacing.lg, backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.border, paddingTop: 32, paddingBottom: 0, paddingHorizontal: Theme.spacing.lg, alignItems: 'center', gap: 10 },
+  desktopHeroCard: { width: '100%', maxWidth: 800, alignSelf: 'center' },
   nameBlock: { alignItems: 'center', gap: 4 },
   profileName: { fontFamily: 'DMSerifDisplay_400Regular', fontSize: 26, color: colors.ink, letterSpacing: -0.5, textAlign: 'center' },
   profileBio: { fontFamily: 'Nunito_400Regular', fontSize: 14, color: colors.muted, fontStyle: 'italic', textAlign: 'center', maxWidth: 240, lineHeight: 20 },

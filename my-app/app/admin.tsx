@@ -15,6 +15,7 @@ import { Colors } from '../src/constants/Colors';
 import { Theme } from '../src/constants/Theme';
 import { useAuthContext } from '../src/context/AuthContext';
 import { signOut } from '../src/firebase/auth';
+import { useResponsiveLayout } from '../src/hooks/useResponsiveLayout';
 import {
   deleteSkill,
   deleteSwapRequest,
@@ -38,6 +39,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 export default function AdminScreen() {
   const { isAdmin, loading: authLoading, firebaseUser } = useAuthContext();
+  const { isWideScreen } = useResponsiveLayout();
   const [users,       setUsers]       = useState<User[]>([]);
   const [skills,      setSkills]      = useState<Skill[]>([]);
   const [requests,    setRequests]    = useState<SwapRequest[]>([]);
@@ -332,7 +334,10 @@ export default function AdminScreen() {
         renderItem={renderRow as any}
         showsVerticalScrollIndicator={false}
         ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          isWideScreen && styles.desktopListContent,
+        ]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.muted} />
         }
@@ -341,7 +346,7 @@ export default function AdminScreen() {
           <View>
 
             {/* ── Header ────────────────────────────────────────────── */}
-            <View style={styles.pageHeader}>
+            <View style={[styles.pageHeader, isWideScreen && styles.desktopPageHeader]}>
               <View>
                 <Text style={styles.pageSubLabel}>SKILL SWAP · INTERNAL</Text>
                 <Text style={styles.pageTitle}>Admin Panel</Text>
@@ -499,6 +504,11 @@ const styles = StyleSheet.create({
   listContent: {
     paddingBottom: 48,
   },
+  desktopListContent: {
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
 
   // ── Header ──────────────────────────────────────────────────────────────
 
@@ -509,6 +519,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Theme.spacing.lg,
     paddingTop:        60,
     paddingBottom:     20,
+  },
+  desktopPageHeader: {
+    paddingTop: 32,
   },
 
   pageSubLabel: {

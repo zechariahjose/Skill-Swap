@@ -5,6 +5,7 @@ import SwapRequestCard from '../../components/SwapRequestCard';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
+import { useResponsiveLayout } from '../../src/hooks/useResponsiveLayout';
 import {
   seedDemoIncomingSwapRequests,
   subscribeToSwapRequests,
@@ -17,6 +18,7 @@ type ViewMode = 'incoming' | 'outgoing';
 export default function RequestsScreen() {
   const { userProfile } = useAuthContext();
   const { colors } = useTheme();
+  const { isWideScreen } = useResponsiveLayout();
   const [incoming, setIncoming] = useState<SwapRequest[]>([]);
   const [outgoing, setOutgoing] = useState<SwapRequest[]>([]);
   const [mode, setMode] = useState<ViewMode>('incoming');
@@ -46,7 +48,7 @@ export default function RequestsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.pageHeader}>
+      <View style={[styles.pageHeader, isWideScreen && styles.desktopPageHeader]}>
         <Text style={styles.pageTitle}>
           Your Swaps <Text style={styles.pageCount}>({data.length})</Text>
         </Text>
@@ -83,10 +85,13 @@ export default function RequestsScreen() {
         />
       ) : (
         <FlatList
+          key={isWideScreen ? 'desktop-grid' : 'mobile-list'}
           data={data}
+          numColumns={isWideScreen ? 2 : 1}
+          columnWrapperStyle={isWideScreen ? styles.desktopCardRow : undefined}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <View style={styles.cardPad}>
+            <View style={[styles.cardPad, isWideScreen && styles.desktopCardPad]}>
               <SwapRequestCard
                 request={item}
                 mode={mode}
@@ -98,7 +103,10 @@ export default function RequestsScreen() {
             </View>
           )}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            isWideScreen && styles.desktopListContent,
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -120,6 +128,12 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       paddingHorizontal: Theme.spacing.lg,
       paddingBottom: 16,
       gap: 14,
+    },
+    desktopPageHeader: {
+      width: '100%',
+      maxWidth: 960,
+      alignSelf: 'center',
+      paddingTop: 32,
     },
     pageTitle: {
       fontFamily: 'DMSerifDisplay_400Regular',
@@ -158,5 +172,12 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       color: colors.ink,
     },
     cardPad: { paddingHorizontal: Theme.spacing.lg },
+    desktopCardRow: { gap: Theme.spacing.sm },
+    desktopCardPad: { flex: 1, paddingHorizontal: Theme.spacing.sm },
     listContent: { paddingTop: 4, paddingBottom: 90 },
+    desktopListContent: {
+      width: '100%',
+      maxWidth: 960,
+      alignSelf: 'center',
+    },
   });

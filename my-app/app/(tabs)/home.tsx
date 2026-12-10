@@ -24,6 +24,7 @@ import { useTheme } from '../../src/context/ThemeContext';
 import { createSwapRequest, getSkillsByUser } from '../../src/firebase/firestore';
 import { useSkills } from '../../src/hooks/useSkills';
 import { useNotificationCount } from '../../src/hooks/useNotificationCount';
+import { useResponsiveLayout } from '../../src/hooks/useResponsiveLayout';
 import { CATEGORIES, Category, Skill } from '../../src/types';
 
 function getGreeting(name?: string) {
@@ -38,6 +39,7 @@ export default function HomeScreen() {
   const { skills, loading, refreshSkills } = useSkills();
   const { userProfile }                    = useAuthContext();
   const { colors }                         = useTheme();
+  const { isWideScreen }                   = useResponsiveLayout();
   const { count: unreadCount }             = useNotificationCount();
   const [search, setSearch]                = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
@@ -153,7 +155,10 @@ export default function HomeScreen() {
   return (
     <View style={styles.screen}>
       <FlatList
+        key={isWideScreen ? 'desktop-grid' : 'mobile-list'}
         data={filteredSkills}
+        numColumns={isWideScreen ? 2 : 1}
+        columnWrapperStyle={isWideScreen ? styles.cardRow : undefined}
         keyExtractor={(item) => item.id}
         refreshControl={
           <RefreshControl
@@ -163,19 +168,28 @@ export default function HomeScreen() {
           />
         }
         renderItem={({ item, index }) => (
-          <View style={[styles.cardPad, index === 0 && styles.cardFirst]}>
+          <View
+            style={[
+              styles.cardPad,
+              isWideScreen && styles.desktopCardPad,
+              index === 0 && !isWideScreen && styles.cardFirst,
+            ]}
+          >
             <SkillCard skill={item} onSwapPress={sendSwapRequest} />
           </View>
         )}
         ItemSeparatorComponent={() => <View style={styles.cardGap} />}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          isWideScreen && styles.desktopListContent,
+        ]}
 
         ListHeaderComponent={
           <View style={styles.header}>
 
             {/* ── Top bar: greeting (left) + notification button (right) ── */}
-            <View style={styles.topBar}>
+            <View style={[styles.topBar, isWideScreen && styles.desktopTopBar]}>
 
               {/* Left: badge + headline + subline stacked */}
               <View style={styles.greetingBlock}>
@@ -441,6 +455,11 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
     listContent: {
       paddingBottom: 100,
     },
+    desktopListContent: {
+      width: '100%',
+      maxWidth: 1280,
+      alignSelf: 'center',
+    },
 
     header: {
       paddingBottom: 8,
@@ -457,6 +476,9 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       paddingHorizontal: Theme.spacing.lg,
       paddingBottom:     20,
       gap:               12,
+    },
+    desktopTopBar: {
+      paddingTop: 32,
     },
 
     // ── Greeting ──────────────────────────────────────────────────────────
@@ -644,6 +666,13 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
 
     cardPad: {
       paddingHorizontal: Theme.spacing.lg,
+    },
+    cardRow: {
+      paddingHorizontal: Theme.spacing.md,
+    },
+    desktopCardPad: {
+      flex: 1,
+      paddingHorizontal: Theme.spacing.sm,
     },
 
     cardFirst: {

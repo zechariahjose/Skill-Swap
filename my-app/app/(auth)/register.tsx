@@ -11,6 +11,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { register } from '../../src/firebase/auth';
 import { useTheme } from '../../src/context/ThemeContext';
@@ -23,6 +24,8 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { colors, themeMode } = useTheme();
+  const { width } = useWindowDimensions();
+  const isWideScreen = width >= 768;
 
   const onRegister = async () => {
     if (!name || !email || password.length < 6) {
@@ -48,7 +51,11 @@ export default function RegisterScreen() {
     >
       <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView
-        contentContainerStyle={[styles.inner, { backgroundColor: colors.background }]}
+        contentContainerStyle={[
+          styles.inner,
+          isWideScreen && styles.wideInner,
+          { backgroundColor: colors.background },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -123,6 +130,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 64,
     justifyContent: 'center',
+  },
+  wideInner: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   brandBlock: {
     gap: 8,

@@ -16,6 +16,7 @@ import EmptyState from '../../components/EmptyState';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
+import { useResponsiveLayout } from '../../src/hooks/useResponsiveLayout';
 
 import {
   getUserConnections,
@@ -211,6 +212,7 @@ function ConnectionCard({
 export default function ConnectionsScreen() {
   const { userProfile } = useAuthContext();
   const { colors } = useTheme();
+  const { isWideScreen } = useResponsiveLayout();
 
   const [connections, setConnections] = useState<ConnectionItem[]>([]);
   const [pendingRequests, setPendingRequests] = useState<ConnectionItem[]>([]);
@@ -307,19 +309,22 @@ export default function ConnectionsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: ConnectionItem }) => (
-      <ConnectionCard
-        item={item}
-        currentUserId={userProfile?.uid ?? ''}
-        colors={colors}
-        styles={styles}
-        onAccept={handleAcceptConnection}
-        onDecline={handleDeclineConnection}
-      />
+      <View style={isWideScreen && styles.desktopCardCell}>
+        <ConnectionCard
+          item={item}
+          currentUserId={userProfile?.uid ?? ''}
+          colors={colors}
+          styles={styles}
+          onAccept={handleAcceptConnection}
+          onDecline={handleDeclineConnection}
+        />
+      </View>
     ),
     [
       userProfile?.uid,
       colors,
       styles,
+      isWideScreen,
       handleAcceptConnection,
       handleDeclineConnection,
     ]
@@ -339,7 +344,7 @@ export default function ConnectionsScreen() {
   return (
     <View style={styles.screen}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, isWideScreen && styles.desktopHeader]}>
         <Text style={styles.title}>
           Your Network
         </Text>
@@ -352,15 +357,17 @@ export default function ConnectionsScreen() {
       </View>
 
       <FlatList
+        key={isWideScreen ? 'desktop-grid' : 'mobile-list'}
         data={listData}
+        numColumns={isWideScreen ? 2 : 1}
+        columnWrapperStyle={isWideScreen ? styles.desktopCardRow : undefined}
         keyExtractor={(item) => item.connection.id}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={
-          isEmpty
-            ? styles.emptyContainer
-            : styles.listContent
-        }
+        contentContainerStyle={[
+          isEmpty ? styles.emptyContainer : styles.listContent,
+          isWideScreen && styles.desktopListContent,
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -404,6 +411,12 @@ const getStyles = (colors: any) =>
       paddingBottom: 24,
       paddingHorizontal: 24,
     },
+    desktopHeader: {
+      width: '100%',
+      maxWidth: 1040,
+      alignSelf: 'center',
+      paddingTop: 36,
+    },
 
     title: {
       fontSize: 34,
@@ -422,6 +435,18 @@ const getStyles = (colors: any) =>
     listContent: {
       paddingHorizontal: 20,
       paddingBottom: 32,
+    },
+    desktopListContent: {
+      width: '100%',
+      maxWidth: 1040,
+      alignSelf: 'center',
+    },
+    desktopCardRow: {
+      gap: 16,
+      paddingHorizontal: 12,
+    },
+    desktopCardCell: {
+      flex: 1,
     },
 
     emptyContainer: {

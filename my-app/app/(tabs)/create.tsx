@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../src/context/ThemeContext';
+import { useResponsiveLayout } from '../../src/hooks/useResponsiveLayout';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { addSkill } from '../../src/firebase/firestore';
@@ -22,6 +23,7 @@ type SkillType = Skill['type'];
 export default function CreateSkillScreen() {
   const { userProfile } = useAuthContext();
   const { colors } = useTheme();
+  const { isWideScreen } = useResponsiveLayout();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<Category>('Coding');
@@ -65,11 +67,14 @@ export default function CreateSkillScreen() {
     <View style={styles.screen}>
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          isWideScreen && styles.desktopContent,
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-      <View style={styles.hero}>
+      <View style={[styles.hero, isWideScreen && styles.desktopHero]}>
         <Text style={[styles.eyebrow, { color: colors.accent }]}>Community board</Text>
         <Text style={[styles.heroTitle, { color: colors.ink }]}>Share a skill</Text>
         <Text style={[styles.heroSub, { color: colors.muted }]}>Teach what you know. Learn what you need.</Text>
@@ -189,11 +194,19 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
     screen:  { flex: 1, backgroundColor: colors.background },
     scrollView: { flex: 1 },
     content: { paddingBottom: 100 },
+    desktopContent: {
+      width: '100%',
+      maxWidth: 800,
+      alignSelf: 'center',
+    },
     hero: {
       paddingTop: 56,
       paddingHorizontal: Theme.spacing.lg,
       paddingBottom: 20,
       borderBottomWidth: StyleSheet.hairlineWidth,
+    },
+    desktopHero: {
+      paddingTop: 32,
     },
     eyebrow: {
       fontFamily: 'Nunito_700Bold',

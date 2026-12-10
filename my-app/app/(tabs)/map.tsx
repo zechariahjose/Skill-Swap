@@ -31,6 +31,7 @@ import {
 import { useSkills } from '../../src/hooks/useSkills';
 import { CATEGORIES, Category, Skill, SkillMapLocation, SkillMapOfferPin } from '../../src/types';
 import { getApproximateDistanceLabel } from '../../src/utils/location';
+import { useResponsiveLayout } from '../../src/hooks/useResponsiveLayout';
 
 export default function MapScreen() {
   const { skills } = useSkills();
@@ -39,6 +40,7 @@ export default function MapScreen() {
   const isFocused = useIsFocused();
   const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
   const { colors } = useTheme();
+  const { isWideScreen } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
   const mapIsActive = isFocused && appIsActive;
   const locationPrivacy = useLocationPrivacySettings(userId, true);
@@ -306,7 +308,13 @@ export default function MapScreen() {
         }}
       />
 
-      <View style={[styles.content, { paddingTop: insets.top + 10 }]}>
+      <View
+        style={[
+          styles.content,
+          isWideScreen && styles.desktopContent,
+          { paddingTop: insets.top + 10 },
+        ]}
+      >
         <View style={styles.topRow}>
           <TouchableOpacity
             onPress={() => router.back()}
@@ -594,6 +602,12 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
     content: {
       zIndex: 2,
       paddingHorizontal: Theme.spacing.lg,
+    },
+    desktopContent: {
+      width: '100%',
+      maxWidth: 520,
+      alignSelf: 'flex-start',
+      marginLeft: Theme.spacing.lg,
     },
     topRow: {
       flexDirection: 'row',

@@ -15,6 +15,7 @@ import EmptyState from '../components/EmptyState';
 import { Theme } from '../src/constants/Theme';
 import { useAuthContext } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';
+import { useResponsiveLayout } from '../src/hooks/useResponsiveLayout';
 import {
   getNotificationsForUser,
   clearNotificationsForUser,
@@ -315,6 +316,7 @@ function NotificationItem({
 export default function NotificationsScreen() {
   const { userProfile } = useAuthContext();
   const { colors } = useTheme();
+  const { isWideScreen } = useResponsiveLayout();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -436,7 +438,7 @@ export default function NotificationsScreen() {
   return (
     <View style={styles.screen}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, isWideScreen && styles.desktopHeader]}>
         <TouchableOpacity
           onPress={() => router.back()}
           style={styles.backButton}
@@ -471,7 +473,10 @@ export default function NotificationsScreen() {
         data={notifications}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
-        contentContainerStyle={notifications.length === 0 ? styles.emptyList : styles.listContent}
+        contentContainerStyle={[
+          notifications.length === 0 ? styles.emptyList : styles.listContent,
+          isWideScreen && styles.desktopListContent,
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -514,6 +519,12 @@ const getStyles = (colors: any) =>
       paddingTop: Theme.spacing.xl * 2,
       paddingBottom: Theme.spacing.md,
     },
+    desktopHeader: {
+      width: '100%',
+      maxWidth: 960,
+      alignSelf: 'center',
+      paddingTop: Theme.spacing.xl,
+    },
     backButton: {
       padding: Theme.spacing.sm,
       marginRight: Theme.spacing.md,
@@ -536,6 +547,11 @@ const getStyles = (colors: any) =>
     },
     listContent: {
       paddingVertical: Theme.spacing.sm,
+    },
+    desktopListContent: {
+      width: '100%',
+      maxWidth: 840,
+      alignSelf: 'center',
     },
     notificationCard: {
       paddingHorizontal: Theme.spacing.lg,

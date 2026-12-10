@@ -31,10 +31,12 @@ import {
 import { PortfolioItem, PortfolioLink, Skill, SwapRequest, User } from '../../src/types';
 import { AvailabilityStatus } from '../../src/types';
 import ProfileDrawer from '../../components/ProfileDrawer';
+import { useResponsiveLayout } from '../../src/hooks/useResponsiveLayout';
 
 export default function ProfileScreen() {
   const { userProfile, refreshProfile } = useAuthContext();
   const { colors } = useTheme();
+  const { isWideScreen } = useResponsiveLayout();
   const [name, setName] = useState(userProfile?.name ?? '');
   const [bio, setBio] = useState(userProfile?.bio ?? '');
   const [location, setLocation] = useState(userProfile?.location ?? '');
@@ -265,7 +267,11 @@ export default function ProfileScreen() {
     <>
       <FlatList
         style={[styles.screen, Platform.OS === 'web' && styles.webScreen]}
-        contentContainerStyle={[styles.content, Platform.OS === 'web' && styles.webContent]}
+        contentContainerStyle={[
+          styles.content,
+          Platform.OS === 'web' && styles.webContent,
+          isWideScreen && styles.desktopContent,
+        ]}
         data={skills}
         keyExtractor={item => item.id}
         showsVerticalScrollIndicator={Platform.OS !== 'web'}
@@ -281,7 +287,7 @@ export default function ProfileScreen() {
         ListHeaderComponent={
           <View>
             {/* Top bar */}
-            <View style={styles.topBar}>
+            <View style={[styles.topBar, isWideScreen && styles.desktopTopBar]}>
               <Text style={styles.pageTitle}>Profile</Text>
               <TouchableOpacity onPress={() => setDrawerOpen(true)} style={styles.menuBtn} activeOpacity={0.8}>
                 <Ionicons name="menu" size={20} color={colors.ink} />
@@ -657,6 +663,11 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       flexGrow: 1,
       minHeight: '100%',
     },
+    desktopContent: {
+      width: '100%',
+      maxWidth: 1120,
+      alignSelf: 'center',
+    },
 
     topBar: {
       flexDirection: 'row',
@@ -665,6 +676,9 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       paddingHorizontal: Theme.spacing.lg,
       paddingTop: 60,
       paddingBottom: 16,
+    },
+    desktopTopBar: {
+      paddingTop: 32,
     },
     pageTitle: {
       fontFamily: 'DMSerifDisplay_400Regular',
