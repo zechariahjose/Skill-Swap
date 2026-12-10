@@ -52,12 +52,12 @@ export default function RegisterScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.brandBlock, styles.desktopBrandBlock]}>
+        <View style={styles.brandBlock}>
           <Text style={[styles.brandName, { color: colors.ink }]}>Skill Swap</Text>
           <Text style={[styles.brandTagline, { color: colors.muted }]}>Share skills, not money.</Text>
         </View>
 
-        <View style={[styles.formCard, styles.desktopFormCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.inputGroup}>
             <TextInput
               value={name}
@@ -133,9 +133,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 40,
   },
-  desktopBrandBlock: {
-    marginBottom: 28,
-  },
   brandName: {
     fontFamily: 'DMSerifDisplay_400Regular',
     fontSize: 40,
@@ -152,9 +149,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
     gap: 16,
-  },
-  desktopFormCard: {
-    padding: 24,
   },
   inputGroup: {
     gap: 0,
