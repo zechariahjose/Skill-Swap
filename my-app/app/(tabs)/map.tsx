@@ -12,6 +12,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Avatar from '../../components/Avatar';
@@ -35,6 +36,7 @@ import { getApproximateDistanceLabel } from '../../src/utils/location';
 export default function MapScreen() {
   const { skills } = useSkills();
   const { userProfile } = useAuthContext();
+  const { width } = useWindowDimensions();
   const userId = userProfile?.uid ?? null;
   const isFocused = useIsFocused();
   const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
@@ -73,8 +75,9 @@ export default function MapScreen() {
     offeredSkills: Skill[];
   } | null>(null);
 
-  const styles = getStyles(colors);
-  const panelBottom = insets.bottom + 140;
+  const isDesktop = width >= 960;
+  const styles = getStyles(colors, isDesktop);
+  const panelBottom = isDesktop ? 24 : insets.bottom + 140;
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -588,12 +591,30 @@ export default function MapScreen() {
   );
 }
 
-const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
+const getStyles = (
+  colors: typeof import('../../src/constants/Colors').Colors,
+  isDesktop: boolean
+) =>
   StyleSheet.create({
     screen: { flex: 1, overflow: 'hidden' },
     content: {
       zIndex: 2,
       paddingHorizontal: Theme.spacing.lg,
+      ...(isDesktop
+        ? {
+            position: 'absolute' as const,
+            top: 24,
+            left: 24,
+            width: 420,
+            maxWidth: '100%' as const,
+            paddingTop: 18,
+            paddingBottom: 8,
+            borderRadius: 22,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+          }
+        : {}),
     },
     topRow: {
       flexDirection: 'row',
@@ -749,6 +770,7 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       position: 'absolute',
       left: 18,
       right: 18,
+      ...(isDesktop ? { width: 420, right: undefined } : {}),
       zIndex: 4,
       padding: 18,
       borderRadius: 30,
@@ -876,6 +898,7 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       position: 'absolute',
       left: 18,
       right: 18,
+      ...(isDesktop ? { width: 420, right: undefined } : {}),
       zIndex: 4,
       padding: 22,
       borderRadius: 24,
@@ -896,6 +919,7 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       position: 'absolute',
       left: 18,
       right: 18,
+      ...(isDesktop ? { width: 420, right: undefined } : {}),
       maxHeight: '48%',
       zIndex: 5,
       padding: 18,

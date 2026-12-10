@@ -11,6 +11,8 @@ import {
   Platform,
   Animated,
   Easing,
+  Text,
+  useWindowDimensions,
 } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +32,14 @@ function getIcon(routeName: string, focused: boolean): keyof typeof Ionicons.gly
   const [active, inactive] = map[routeName] ?? ['ellipse', 'ellipse-outline'];
   return (focused ? active : inactive) as keyof typeof Ionicons.glyphMap;
 }
+
+const routeLabels: Record<string, string> = {
+  home: 'Discover',
+  requests: 'Swap requests',
+  connections: 'Connections',
+  create: 'Share a skill',
+  profile: 'Profile',
+};
 
 // ─── Animated Create FAB ──────────────────────────────────────────────────────
 
@@ -176,10 +186,78 @@ function darken(hex: string, amount: number): string {
 function FloatingTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { colors, themeMode } = useTheme();
+  const { width } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && width >= 960;
 
   const visibleRoutes = state.routes.filter(route =>
     ['home', 'requests', 'connections', 'create', 'profile'].includes(route.name)
   );
+
+  if (isDesktop) {
+    return (
+      <View style={[styles.sidebar, { backgroundColor: colors.surface, borderRightColor: colors.border }]}>
+        <View style={styles.brand}>
+          <View style={[styles.brandMark, { backgroundColor: colors.accent }]}>
+            <Ionicons name="swap-horizontal" size={20} color={colors.white} />
+          </View>
+          <View>
+            <Text style={[styles.brandName, { color: colors.ink }]}>Skill Swap</Text>
+            <Text style={[styles.brandCaption, { color: colors.muted }]}>Learn together</Text>
+          </View>
+        </View>
+
+        <Text style={[styles.navCaption, { color: colors.muted }]}>MENU</Text>
+        <View style={styles.sidebarLinks}>
+          {visibleRoutes.map((route) => {
+            const routeIsFocused = state.routes[state.index]?.key === route.key;
+            const isFocused = routeIsFocused || (route.name === 'home' && state.routes[state.index]?.name === 'map');
+            const isCreate = route.name === 'create';
+            const onPress = () => {
+              const event = emitter.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (!routeIsFocused && !event.defaultPrevented) {
+                navigateToTab(route.key);
+              }
+            };
+
+            return (
+              <TouchableOpacity
+                key={route.key}
+                onPress={onPress}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isFocused }}
+                style={[
+                  styles.sidebarLink,
+                  isFocused && { backgroundColor: colors.accentSurface ?? colors.softSurface },
+                  isCreate && !isFocused && { borderColor: colors.border, borderWidth: 1 },
+                ]}
+                activeOpacity={0.75}
+              >
+                <Ionicons
+                  name={getIcon(route.name, isFocused)}
+                  size={19}
+                  color={isFocused ? colors.accent : colors.muted}
+                />
+                <Text style={[styles.sidebarLinkText, { color: isFocused ? colors.accent : colors.body }]}>
+                  {routeLabels[route.name] ?? route.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={[styles.sidebarNote, { backgroundColor: colors.softSurface }]}>
+          <Ionicons name="people-outline" size={18} color={colors.accent} />
+          <Text style={[styles.sidebarNoteText, { color: colors.body }]}>
+            Share what you know. Learn what you need.
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.wrapper, { bottom: insets.bottom + 20 }]}>
@@ -265,6 +343,8 @@ function FloatingTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
 export default function TabsLayout() {
   const { firebaseUser, loading } = useAuthContext();
+  const { width } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && width >= 960;
 
   if (!loading && !firebaseUser) {
     return <Redirect href="/(auth)/login" />;
@@ -273,7 +353,10 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        tabBarPosition: isDesktop ? 'left' : 'bottom',
+      }}
     >
       <Tabs.Screen name="home"        />
       <Tabs.Screen name="requests"    />
@@ -293,6 +376,73 @@ const FAB_LIFT   = 22;
 const BAR_RADIUS = 28;
 
 const styles = StyleSheet.create({
+  sidebar: {
+    width: 248,
+    flex: 1,
+    paddingHorizontal: 18,
+    paddingTop: 32,
+    paddingBottom: 24,
+    borderRightWidth: StyleSheet.hairlineWidth,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 8,
+    marginBottom: 44,
+  },
+  brandMark: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandName: {
+    fontFamily: 'DMSerifDisplay_400Regular',
+    fontSize: 20,
+  },
+  brandCaption: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 11,
+    marginTop: 1,
+  },
+  navCaption: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 10,
+    letterSpacing: 1.5,
+    paddingHorizontal: 12,
+    marginBottom: 10,
+  },
+  sidebarLinks: {
+    gap: 6,
+  },
+  sidebarLink: {
+    minHeight: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 13,
+    borderRadius: 13,
+  },
+  sidebarLinkText: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 13,
+  },
+  sidebarNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: 14,
+    marginTop: 'auto',
+    borderRadius: 16,
+  },
+  sidebarNoteText: {
+    flex: 1,
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: 12,
+    lineHeight: 18,
+  },
   wrapper: {
     position:      'absolute',
     left:          20,

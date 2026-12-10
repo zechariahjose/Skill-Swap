@@ -10,6 +10,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -35,6 +36,7 @@ import ProfileDrawer from '../../components/ProfileDrawer';
 export default function ProfileScreen() {
   const { userProfile, refreshProfile } = useAuthContext();
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
   const [name, setName] = useState(userProfile?.name ?? '');
   const [bio, setBio] = useState(userProfile?.bio ?? '');
   const [location, setLocation] = useState(userProfile?.location ?? '');
@@ -52,7 +54,8 @@ export default function ProfileScreen() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const styles = getStyles(colors);
+  const isDesktop = width >= 960;
+  const styles = getStyles(colors, isDesktop);
 
   const loadMySkills = async () => {
     if (!userProfile) return;
@@ -643,7 +646,10 @@ export default function ProfileScreen() {
   );
 }
 
-const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
+const getStyles = (
+  colors: typeof import('../../src/constants/Colors').Colors,
+  isDesktop: boolean
+) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     webScreen: {
@@ -656,6 +662,9 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
     webContent: {
       flexGrow: 1,
       minHeight: '100%',
+      width: '100%',
+      maxWidth: 1040,
+      alignSelf: 'center',
     },
 
     topBar: {
@@ -663,7 +672,7 @@ const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: Theme.spacing.lg,
-      paddingTop: 60,
+      paddingTop: isDesktop ? 32 : 60,
       paddingBottom: 16,
     },
     pageTitle: {

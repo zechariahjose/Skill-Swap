@@ -63,13 +63,13 @@ export default function LoginScreen() {
     >
       <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
 
-      <View style={[styles.inner, { backgroundColor: colors.background }]}> 
-        <View style={styles.brandBlock}>
+      <View style={[styles.inner, styles.desktopInner, { backgroundColor: colors.background }]}>
+        <View style={[styles.brandBlock, styles.desktopBrandBlock]}>
           <Text style={[styles.brandName, { color: colors.ink }]}>Skill Swap</Text>
           <Text style={[styles.brandTagline, { color: colors.muted }]}>Trade what you know.</Text>
         </View>
 
-        <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}> 
+        <View style={[styles.formCard, styles.desktopFormCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.inputGroup}>
             <TextInput
               value={email}
@@ -135,9 +135,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     justifyContent: 'center',
   },
+  desktopInner: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+  },
   brandBlock: {
     gap: 8,
     marginBottom: 40,
+  },
+  desktopBrandBlock: {
+    marginBottom: 28,
   },
   brandName: {
     fontFamily: 'DMSerifDisplay_400Regular',
@@ -155,6 +163,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
     gap: 16,
+  },
+  desktopFormCard: {
+    padding: 24,
   },
   inputGroup: {
     gap: 0,

@@ -9,6 +9,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../src/context/ThemeContext';
@@ -22,6 +23,7 @@ type SkillType = Skill['type'];
 export default function CreateSkillScreen() {
   const { userProfile } = useAuthContext();
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<Category>('Coding');
@@ -29,7 +31,8 @@ export default function CreateSkillScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [addedSkillTitle, setAddedSkillTitle] = useState('');
 
-  const styles = getStyles(colors);
+  const isDesktop = width >= 960;
+  const styles = getStyles(colors, isDesktop);
 
   const onSubmit = async () => {
     if (!userProfile) return;
@@ -184,13 +187,21 @@ export default function CreateSkillScreen() {
   );
 }
 
-const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
+const getStyles = (
+  colors: typeof import('../../src/constants/Colors').Colors,
+  isDesktop: boolean
+) =>
   StyleSheet.create({
     screen:  { flex: 1, backgroundColor: colors.background },
     scrollView: { flex: 1 },
-    content: { paddingBottom: 100 },
+    content: {
+      width: '100%',
+      maxWidth: 920,
+      alignSelf: 'center',
+      paddingBottom: 100,
+    },
     hero: {
-      paddingTop: 56,
+      paddingTop: isDesktop ? 36 : 56,
       paddingHorizontal: Theme.spacing.lg,
       paddingBottom: 20,
       borderBottomWidth: StyleSheet.hairlineWidth,

@@ -48,16 +48,16 @@ export default function RegisterScreen() {
     >
       <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView
-        contentContainerStyle={[styles.inner, { backgroundColor: colors.background }]}
+        contentContainerStyle={[styles.inner, styles.desktopInner, { backgroundColor: colors.background }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.brandBlock}>
+        <View style={[styles.brandBlock, styles.desktopBrandBlock]}>
           <Text style={[styles.brandName, { color: colors.ink }]}>Skill Swap</Text>
           <Text style={[styles.brandTagline, { color: colors.muted }]}>Share skills, not money.</Text>
         </View>
 
-        <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}> 
+        <View style={[styles.formCard, styles.desktopFormCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.inputGroup}>
             <TextInput
               value={name}
@@ -124,9 +124,17 @@ const styles = StyleSheet.create({
     paddingBottom: 64,
     justifyContent: 'center',
   },
+  desktopInner: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+  },
   brandBlock: {
     gap: 8,
     marginBottom: 40,
+  },
+  desktopBrandBlock: {
+    marginBottom: 28,
   },
   brandName: {
     fontFamily: 'DMSerifDisplay_400Regular',
@@ -144,6 +152,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
     gap: 16,
+  },
+  desktopFormCard: {
+    padding: 24,
   },
   inputGroup: {
     gap: 0,
