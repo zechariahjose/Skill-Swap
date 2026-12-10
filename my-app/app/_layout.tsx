@@ -1,11 +1,5 @@
 ﻿import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
-import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display';
-import {
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-} from '@expo-google-fonts/nunito';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider } from '../src/context/AuthContext';
@@ -13,11 +7,12 @@ import { ThemeProvider } from '../src/context/ThemeContext';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    DMSerifDisplay_400Regular,
-    Nunito_400Regular,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
     ...Ionicons.font,
+    ionicons: require('../assets/fonts/Ionicons_v2.ttf'),
+    DMSerifDisplay_400Regular: require('../assets/fonts/DMSerifDisplay_400Regular_v2.ttf'),
+    Nunito_400Regular: require('../assets/fonts/Nunito_400Regular_v2.ttf'),
+    Nunito_600SemiBold: require('../assets/fonts/Nunito_600SemiBold_v2.ttf'),
+    Nunito_700Bold: require('../assets/fonts/Nunito_700Bold_v2.ttf'),
   });
 
   if (!loaded) {
