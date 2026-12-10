@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Theme } from '../../src/constants/Theme';
-import { useTheme } from '../../src/context/ThemeContext';
-import { Skill } from '../../src/types';
+import { Theme } from '../src/constants/Theme';
+import { useTheme } from '../src/context/ThemeContext';
+import { Skill } from '../src/types';
 
 interface SwapSkillPickerProps {
   visible: boolean;
@@ -81,7 +81,7 @@ export default function SwapSkillPicker({
   );
 }
 
-const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
+const getStyles = (colors: typeof import('../src/constants/Colors').Colors) =>
   StyleSheet.create({
     backdrop: {
       flex: 1,

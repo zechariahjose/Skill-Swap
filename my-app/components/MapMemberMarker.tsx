@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Avatar from './Avatar';
-import { Colors } from '../../src/constants/Colors';
+import { Colors } from '../src/constants/Colors';
 
 export type MapMarkerDensity = 'compact' | 'standard' | 'detailed';
 

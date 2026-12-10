@@ -1,9 +1,9 @@
 ﻿import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useTheme } from '../../src/context/ThemeContext';
-import { Theme } from '../../src/constants/Theme';
-import { Skill, CATEGORIES } from '../../src/types';
+import { useTheme } from '../src/context/ThemeContext';
+import { Theme } from '../src/constants/Theme';
+import { Skill, CATEGORIES } from '../src/types';
 
 interface SkillCardProps {
   skill: Skill;

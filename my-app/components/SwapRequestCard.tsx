@@ -9,10 +9,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useTheme } from '../../src/context/ThemeContext';
-import { Theme } from '../../src/constants/Theme';
-import { SwapRequest, SwapStatus } from '../../src/types';
-import { rateUser } from '../../src/firebase/firestore';
+import { useTheme } from '../src/context/ThemeContext';
+import { Theme } from '../src/constants/Theme';
+import { SwapRequest, SwapStatus } from '../src/types';
+import { rateUser } from '../src/firebase/firestore';
 import Avatar from './Avatar';
 
 interface SwapRequestCardProps {

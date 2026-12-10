@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Avatar from './components/Avatar';
+import Avatar from '../components/Avatar';
 import { Colors } from '../src/constants/Colors';
 import { Theme } from '../src/constants/Theme';
 import { useAuthContext } from '../src/context/AuthContext';

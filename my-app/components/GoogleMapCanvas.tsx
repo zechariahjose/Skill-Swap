@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../src/context/ThemeContext';
-import type { SharedMapLocation, SkillMapOfferPin } from '../../src/types';
-import type { MapCoordinates } from '../../src/hooks/useMapLocation';
+import { useTheme } from '../src/context/ThemeContext';
+import type { SharedMapLocation, SkillMapOfferPin } from '../src/types';
+import type { MapCoordinates } from '../src/hooks/useMapLocation';
 
 export default function GoogleMapCanvasFallback(_props: {
   currentLocation?: MapCoordinates | null;

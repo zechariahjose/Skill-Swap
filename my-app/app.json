@@ -36,6 +36,9 @@
       "expo-web-browser"
     ],
     "scheme": "skillswap",
+    "web": {
+      "output": "static"
+    },
     "experiments": {
       "typedRoutes": true
     },

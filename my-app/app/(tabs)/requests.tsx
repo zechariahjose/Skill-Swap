@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import EmptyState from '../components/EmptyState';
-import SwapRequestCard from '../components/SwapRequestCard';
+import EmptyState from '../../components/EmptyState';
+import SwapRequestCard from '../../components/SwapRequestCard';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';

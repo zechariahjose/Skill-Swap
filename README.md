@@ -149,3 +149,15 @@ For web:
 npm run web
 ```
 
+## Deploy the Web App to Firebase Hosting
+
+The app can be exported as a static Expo Router site and hosted by Firebase Hosting. From `my-app`, build and deploy it to the same Firebase project used by the local `.env` configuration:
+
+```bash
+npm run build:web
+npx firebase-tools login
+npx firebase-tools deploy --only hosting --project <your-firebase-project-id>
+```
+
+The export is written to `my-app/dist`, which is ignored by Git. Firebase Hosting serves that directory; this deploy command does not deploy Firestore rules. Configure the deployed `*.web.app` domain in Firebase Authentication's **Authorized domains**. Restrict the Google Maps web API key to the deployed site origin, and ensure the web OAuth client/Firebase auth handler settings match the Firebase setup above. Never put server secrets in Expo `EXPO_PUBLIC_` variables.
+

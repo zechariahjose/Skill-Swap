@@ -15,7 +15,7 @@ import { login } from '../../src/firebase/auth';
 import { isAdminUser } from '../../src/firebase/firestore';
 import { useTheme } from '../../src/context/ThemeContext';
 import { Theme } from '../../src/constants/Theme';
-import GoogleSignInButton from '../components/GoogleSignInButton';
+import GoogleSignInButton from '../../components/GoogleSignInButton';
 
 function getLoginErrorMessage(error: unknown): string {
   if (

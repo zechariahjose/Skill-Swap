@@ -1,7 +1,7 @@
 import { Linking, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../../src/context/ThemeContext';
-import { parseSocialLink } from '../../src/utils/socialLinks';
+import { useTheme } from '../src/context/ThemeContext';
+import { parseSocialLink } from '../src/utils/socialLinks';
 
 interface SocialLinkChipProps {
   url: string;

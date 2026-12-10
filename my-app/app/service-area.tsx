@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import GoogleMapCanvas from './components/GoogleMapCanvas';
+import GoogleMapCanvas from '../components/GoogleMapCanvas';
 import { Theme } from '../src/constants/Theme';
 import { useAuthContext } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';

@@ -2,10 +2,10 @@ import Constants from 'expo-constants';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../src/context/ThemeContext';
-import type { SharedMapLocation, SkillMapOfferPin } from '../../src/types';
-import type { MapCoordinates } from '../../src/hooks/useMapLocation';
-import { getApproximateDistanceLabel } from '../../src/utils/location';
+import { useTheme } from '../src/context/ThemeContext';
+import type { SharedMapLocation, SkillMapOfferPin } from '../src/types';
+import type { MapCoordinates } from '../src/hooks/useMapLocation';
+import { getApproximateDistanceLabel } from '../src/utils/location';
 import MapMemberMarker, { type MapMarkerDensity } from './MapMemberMarker';
 
 const INITIAL_REGION = {

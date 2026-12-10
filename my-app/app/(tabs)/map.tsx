@@ -14,9 +14,9 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Avatar from '../components/Avatar';
-import GoogleMapCanvas from '../components/GoogleMapCanvas';
-import SwapSkillPicker from '../components/SwapSkillPicker';
+import Avatar from '../../components/Avatar';
+import GoogleMapCanvas from '../../components/GoogleMapCanvas';
+import SwapSkillPicker from '../../components/SwapSkillPicker';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';

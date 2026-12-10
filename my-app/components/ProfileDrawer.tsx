@@ -19,14 +19,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { useTheme } from '../../src/context/ThemeContext';
-import { Theme } from '../../src/constants/Theme';
+import { useTheme } from '../src/context/ThemeContext';
+import { Theme } from '../src/constants/Theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { AvailabilityStatus, PortfolioItem, PortfolioLink } from '../../src/types';
-import { resetMapLocationConsent } from '../../src/hooks/useMapLocation';
-import { useLocationPrivacySettings } from '../../src/hooks/useLocationPrivacySettings';
-import type { LocationVisibility } from '../../src/hooks/useLocationPrivacySettings';
+import { AvailabilityStatus, PortfolioItem, PortfolioLink } from '../src/types';
+import { resetMapLocationConsent } from '../src/hooks/useMapLocation';
+import { useLocationPrivacySettings } from '../src/hooks/useLocationPrivacySettings';
+import type { LocationVisibility } from '../src/hooks/useLocationPrivacySettings';
 
 type DrawerTab = 'profile' | 'portfolio' | 'account' | 'settings';
 

@@ -1,7 +1,7 @@
 ﻿import React, { useEffect, useRef } from 'react';
 import { View, Animated, StyleSheet } from 'react-native';
-import { useTheme } from '../../src/context/ThemeContext';
-import { Theme } from '../../src/constants/Theme';
+import { useTheme } from '../src/context/ThemeContext';
+import { Theme } from '../src/constants/Theme';
 
 export default function SkeletonCard() {
   const { colors } = useTheme();

@@ -13,10 +13,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import Avatar from '../components/Avatar';
-import EmptyState from '../components/EmptyState';
-import SkillCard from '../components/SkillCard';
-import SocialLinkChip from '../components/SocialLinkChip';
+import Avatar from '../../components/Avatar';
+import EmptyState from '../../components/EmptyState';
+import SkillCard from '../../components/SkillCard';
+import SocialLinkChip from '../../components/SocialLinkChip';
 import { Theme } from '../../src/constants/Theme';
 import { useAuthContext } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
@@ -30,7 +30,7 @@ import {
 } from '../../src/firebase/firestore';
 import { PortfolioItem, PortfolioLink, Skill, SwapRequest, User } from '../../src/types';
 import { AvailabilityStatus } from '../../src/types';
-import ProfileDrawer from './ProfileDrawer';
+import ProfileDrawer from '../../components/ProfileDrawer';
 
 export default function ProfileScreen() {
   const { userProfile, refreshProfile } = useAuthContext();

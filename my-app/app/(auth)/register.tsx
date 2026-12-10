@@ -15,7 +15,7 @@ import {
 import { register } from '../../src/firebase/auth';
 import { useTheme } from '../../src/context/ThemeContext';
 import { Theme } from '../../src/constants/Theme';
-import GoogleSignInButton from '../components/GoogleSignInButton';
+import GoogleSignInButton from '../../components/GoogleSignInButton';
 
 export default function RegisterScreen() {
   const [name, setName] = useState('');

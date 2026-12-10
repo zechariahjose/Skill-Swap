@@ -1,8 +1,8 @@
 ﻿import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
-import { useTheme } from '../../src/context/ThemeContext';
-import { Theme } from '../../src/constants/Theme';
-import { CATEGORIES, Category } from '../../src/types';
+import { useTheme } from '../src/context/ThemeContext';
+import { Theme } from '../src/constants/Theme';
+import { CATEGORIES, Category } from '../src/types';
 
 interface CategoryChipProps {
   label: Category | 'All';

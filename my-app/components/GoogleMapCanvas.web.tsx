@@ -1,10 +1,10 @@
 import { AdvancedMarker, APIProvider, Map } from '@vis.gl/react-google-maps';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../src/context/ThemeContext';
-import type { SharedMapLocation, SkillMapOfferPin } from '../../src/types';
-import type { MapCoordinates } from '../../src/hooks/useMapLocation';
-import { getApproximateDistanceLabel } from '../../src/utils/location';
+import { useTheme } from '../src/context/ThemeContext';
+import type { SharedMapLocation, SkillMapOfferPin } from '../src/types';
+import type { MapCoordinates } from '../src/hooks/useMapLocation';
+import { getApproximateDistanceLabel } from '../src/utils/location';
 import MapMemberMarker, { type MapMarkerDensity } from './MapMemberMarker';
 
 const INITIAL_CENTER = { lat: 10.3157, lng: 123.8854 };

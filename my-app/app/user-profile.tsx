@@ -12,9 +12,9 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Avatar from './components/Avatar';
-import SkillCard from './components/SkillCard';
-import SocialLinkChip from './components/SocialLinkChip';
+import Avatar from '../components/Avatar';
+import SkillCard from '../components/SkillCard';
+import SocialLinkChip from '../components/SocialLinkChip';
 import { Theme } from '../src/constants/Theme';
 import { useAuthContext } from '../src/context/AuthContext';
 import { useTheme } from '../src/context/ThemeContext';
