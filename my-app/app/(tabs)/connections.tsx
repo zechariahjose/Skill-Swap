@@ -9,7 +9,6 @@ import {
   Text,
   TouchableOpacity,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -212,19 +211,13 @@ function ConnectionCard({
 export default function ConnectionsScreen() {
   const { userProfile } = useAuthContext();
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
 
   const [connections, setConnections] = useState<ConnectionItem[]>([]);
   const [pendingRequests, setPendingRequests] = useState<ConnectionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const numColumns = width >= 1280 ? 2 : 1;
-  const isDesktop = width >= 960;
-  const styles = useMemo(
-    () => getStyles(colors, isDesktop, numColumns),
-    [colors, isDesktop, numColumns]
-  );
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const loadConnections = useCallback(async () => {
     if (!userProfile?.uid) return;
@@ -314,16 +307,14 @@ export default function ConnectionsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: ConnectionItem }) => (
-      <View style={styles.cardColumn}>
-        <ConnectionCard
-          item={item}
-          currentUserId={userProfile?.uid ?? ''}
-          colors={colors}
-          styles={styles}
-          onAccept={handleAcceptConnection}
-          onDecline={handleDeclineConnection}
-        />
-      </View>
+      <ConnectionCard
+        item={item}
+        currentUserId={userProfile?.uid ?? ''}
+        colors={colors}
+        styles={styles}
+        onAccept={handleAcceptConnection}
+        onDecline={handleDeclineConnection}
+      />
     ),
     [
       userProfile?.uid,
@@ -361,10 +352,7 @@ export default function ConnectionsScreen() {
       </View>
 
       <FlatList
-        key={`connections-${numColumns}`}
         data={listData}
-        numColumns={numColumns}
-        columnWrapperStyle={numColumns > 1 ? styles.cardRow : undefined}
         keyExtractor={(item) => item.connection.id}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
@@ -399,7 +387,7 @@ export default function ConnectionsScreen() {
 // Styles
 // ─────────────────────────────────────────────────────────────
 
-const getStyles = (colors: any, isDesktop: boolean, numColumns: number) =>
+const getStyles = (colors: any) =>
   StyleSheet.create({
     screen: {
       flex: 1,
@@ -412,10 +400,7 @@ const getStyles = (colors: any, isDesktop: boolean, numColumns: number) =>
     },
 
     header: {
-      width: '100%',
-      maxWidth: 1080,
-      alignSelf: 'center',
-      paddingTop: isDesktop ? 36 : 90,
+      paddingTop: 90,
       paddingBottom: 24,
       paddingHorizontal: 24,
     },
@@ -435,16 +420,8 @@ const getStyles = (colors: any, isDesktop: boolean, numColumns: number) =>
     },
 
     listContent: {
-      width: '100%',
-      maxWidth: 1100,
-      alignSelf: 'center',
-      paddingHorizontal: isDesktop ? 18 : 20,
+      paddingHorizontal: 20,
       paddingBottom: 32,
-    },
-    cardRow: { gap: 12 },
-    cardColumn: {
-      flex: numColumns > 1 ? 1 : undefined,
-      paddingHorizontal: isDesktop ? 10 : 0,
     },
 
     emptyContainer: {

@@ -10,7 +10,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import CategoryChip from '../../components/CategoryChip';
@@ -39,7 +38,6 @@ export default function HomeScreen() {
   const { skills, loading, refreshSkills } = useSkills();
   const { userProfile }                    = useAuthContext();
   const { colors }                         = useTheme();
-  const { width }                          = useWindowDimensions();
   const { count: unreadCount }             = useNotificationCount();
   const [search, setSearch]                = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category | 'All'>('All');
@@ -55,8 +53,7 @@ export default function HomeScreen() {
     offeredSkills: Skill[];
   } | null>(null);
 
-  const numColumns = width >= 1280 ? 2 : 1;
-  const styles = getStyles(colors, width >= 960, numColumns);
+  const styles = getStyles(colors);
 
   const filteredSkills = useMemo(() => {
     return skills.filter((skill) => {
@@ -156,10 +153,7 @@ export default function HomeScreen() {
   return (
     <View style={styles.screen}>
       <FlatList
-        key={`skill-board-${numColumns}`}
         data={filteredSkills}
-        numColumns={numColumns}
-        columnWrapperStyle={numColumns > 1 ? styles.cardRow : undefined}
         keyExtractor={(item) => item.id}
         refreshControl={
           <RefreshControl
@@ -436,11 +430,7 @@ const sectionStyles = StyleSheet.create({
 
 // ─── Screen styles ────────────────────────────────────────────────────────────
 
-const getStyles = (
-  colors: typeof import('../../src/constants/Colors').Colors,
-  isDesktop: boolean,
-  numColumns: number
-) =>
+const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
   StyleSheet.create({
 
     screen: {
@@ -450,17 +440,10 @@ const getStyles = (
 
     listContent: {
       paddingBottom: 100,
-      width: '100%',
-      maxWidth: 1240,
-      alignSelf: 'center',
-      paddingHorizontal: isDesktop ? 18 : 0,
     },
 
     header: {
       paddingBottom: 8,
-      width: '100%',
-      maxWidth: 1160,
-      alignSelf: 'center',
     },
 
     // ── Top bar ───────────────────────────────────────────────────────────
@@ -470,7 +453,7 @@ const getStyles = (
     topBar: {
       flexDirection:     'row',
       alignItems:        'flex-start',   // both children anchor to top
-      paddingTop:        isDesktop ? 32 : 56,
+      paddingTop:        56,             // safe area + breathing room
       paddingHorizontal: Theme.spacing.lg,
       paddingBottom:     20,
       gap:               12,
@@ -502,9 +485,9 @@ const getStyles = (
 
     headline: {
       fontFamily:    'DMSerifDisplay_400Regular',
-      fontSize:      isDesktop ? 46 : 34,
+      fontSize:      34,
       color:         colors.ink ?? '#F0EBE3',
-      lineHeight:    isDesktop ? 54 : 42,
+      lineHeight:    42,
       letterSpacing: -0.8,
     },
 
@@ -525,7 +508,7 @@ const getStyles = (
       alignItems:    'center',
       gap:           8,
       marginTop:     10,
-      marginRight:   isDesktop ? 0 : -52,
+      marginRight:   -52,
     },
 
     mapViewButton: {
@@ -660,12 +643,7 @@ const getStyles = (
     // ── Cards ─────────────────────────────────────────────────────────────
 
     cardPad: {
-      flex: numColumns > 1 ? 1 : undefined,
-      paddingHorizontal: isDesktop ? 10 : Theme.spacing.lg,
-    },
-
-    cardRow: {
-      gap: 12,
+      paddingHorizontal: Theme.spacing.lg,
     },
 
     cardFirst: {
@@ -673,7 +651,7 @@ const getStyles = (
     },
 
     cardGap: {
-      height: isDesktop ? 16 : 10,
+      height: 10,
     },
 
     // ── Skeleton ──────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import EmptyState from '../../components/EmptyState';
 import SwapRequestCard from '../../components/SwapRequestCard';
 import { Theme } from '../../src/constants/Theme';
@@ -17,14 +17,12 @@ type ViewMode = 'incoming' | 'outgoing';
 export default function RequestsScreen() {
   const { userProfile } = useAuthContext();
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
   const [incoming, setIncoming] = useState<SwapRequest[]>([]);
   const [outgoing, setOutgoing] = useState<SwapRequest[]>([]);
   const [mode, setMode] = useState<ViewMode>('incoming');
   const [refreshing, setRefreshing] = useState(false);
 
-  const numColumns = width >= 1280 ? 2 : 1;
-  const styles = getStyles(colors, width >= 960, numColumns);
+  const styles = getStyles(colors);
 
   useEffect(() => {
     if (!userProfile) return;
@@ -85,10 +83,7 @@ export default function RequestsScreen() {
         />
       ) : (
         <FlatList
-          key={`swap-requests-${numColumns}`}
           data={data}
-          numColumns={numColumns}
-          columnWrapperStyle={numColumns > 1 ? styles.cardRow : undefined}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <View style={styles.cardPad}>
@@ -117,18 +112,11 @@ export default function RequestsScreen() {
   );
 }
 
-const getStyles = (
-  colors: typeof import('../../src/constants/Colors').Colors,
-  isDesktop: boolean,
-  numColumns: number
-) =>
+const getStyles = (colors: typeof import('../../src/constants/Colors').Colors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     pageHeader: {
-      width: '100%',
-      maxWidth: 1080,
-      alignSelf: 'center',
-      paddingTop: isDesktop ? 32 : 60,
+      paddingTop: 60,
       paddingHorizontal: Theme.spacing.lg,
       paddingBottom: 16,
       gap: 14,
@@ -146,8 +134,6 @@ const getStyles = (
     },
     segmentTrack: {
       flexDirection: 'row',
-      width: isDesktop ? 420 : undefined,
-      maxWidth: '100%',
       borderRadius: Theme.borderRadius.full,
       borderWidth: 1,
       padding: 4,
@@ -171,17 +157,6 @@ const getStyles = (
     segmentTextActive: {
       color: colors.ink,
     },
-    cardPad: {
-      flex: numColumns > 1 ? 1 : undefined,
-      paddingHorizontal: isDesktop ? 10 : Theme.spacing.lg,
-    },
-    cardRow: { gap: 12 },
-    listContent: {
-      width: '100%',
-      maxWidth: 1100,
-      alignSelf: 'center',
-      paddingHorizontal: isDesktop ? 18 : 0,
-      paddingTop: 4,
-      paddingBottom: 90,
-    },
+    cardPad: { paddingHorizontal: Theme.spacing.lg },
+    listContent: { paddingTop: 4, paddingBottom: 90 },
   });

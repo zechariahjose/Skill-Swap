@@ -63,7 +63,7 @@ export default function LoginScreen() {
     >
       <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
 
-      <View style={[styles.inner, styles.desktopInner, { backgroundColor: colors.background }]}>
+      <View style={[styles.inner, { backgroundColor: colors.background }]}>
         <View style={styles.brandBlock}>
           <Text style={[styles.brandName, { color: colors.ink }]}>Skill Swap</Text>
           <Text style={[styles.brandTagline, { color: colors.muted }]}>Trade what you know.</Text>
@@ -134,11 +134,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 24,
     justifyContent: 'center',
-  },
-  desktopInner: {
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
   },
   brandBlock: {
     gap: 8,

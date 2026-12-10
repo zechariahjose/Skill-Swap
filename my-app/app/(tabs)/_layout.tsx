@@ -11,7 +11,6 @@ import {
   Platform,
   Animated,
   Easing,
-  useWindowDimensions,
 } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -177,15 +176,13 @@ function darken(hex: string, amount: number): string {
 function FloatingTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { colors, themeMode } = useTheme();
-  const { width } = useWindowDimensions();
-  const isDesktop = Platform.OS === 'web' && width >= 960;
 
   const visibleRoutes = state.routes.filter(route =>
     ['home', 'requests', 'connections', 'create', 'profile'].includes(route.name)
   );
 
   return (
-    <View style={[styles.wrapper, { bottom: insets.bottom + 20 }, isDesktop && styles.desktopWrapper]}>
+    <View style={[styles.wrapper, { bottom: insets.bottom + 20 }]}>
       {Platform.OS === 'ios' ? (
         <BlurView
           intensity={24}
@@ -308,12 +305,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.48,
     shadowRadius:  28,
     elevation:     18,
-  },
-  desktopWrapper: {
-    left: '50%',
-    right: undefined,
-    width: 560,
-    transform: [{ translateX: -280 }],
   },
   blurClip: {
     borderRadius: BAR_RADIUS,

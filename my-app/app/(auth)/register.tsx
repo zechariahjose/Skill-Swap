@@ -48,7 +48,7 @@ export default function RegisterScreen() {
     >
       <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
       <ScrollView
-        contentContainerStyle={[styles.inner, styles.desktopInner, { backgroundColor: colors.background }]}
+        contentContainerStyle={[styles.inner, { backgroundColor: colors.background }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -123,11 +123,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 64,
     justifyContent: 'center',
-  },
-  desktopInner: {
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
   },
   brandBlock: {
     gap: 8,
